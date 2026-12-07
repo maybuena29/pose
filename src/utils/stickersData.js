@@ -1,0 +1,575 @@
+/**
+ * POSE. Realistic & Funny Photo Booth Stickers, Props, Headbands & Washi Tape
+ * High-definition SVG graphics & meme badges for real-time dragging & 300 DPI printing
+ */
+
+function svgDataUrl(svgString) {
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svgString.trim())}`;
+}
+
+export const STICKER_CATEGORIES = [
+  { id: 'all', label: 'All Stickers' },
+  { id: 'editorial', label: '🎞️ Film & Labels' },
+  { id: 'seasonal', label: '🎄 Seasonal & Party' },
+  { id: 'floral', label: '🌸 Flowers & Ribbons' },
+  { id: 'glasses', label: '🕶️ Funny Glasses' },
+  { id: 'headbands', label: '🐱 Ears & Hats' },
+  { id: 'face', label: '💋 Face & Props' },
+  { id: 'tape', label: '📌 Tape & Pins' },
+  { id: 'memes', label: '💬 Memes & Badges' },
+  { id: 'y2k', label: '✨ Y2K & Chrome' },
+  { id: 'emojis', label: '💖 Emojis' },
+];
+
+export const ALL_STICKERS = [
+  // 1. Funny Glasses & Eyewear
+  {
+    id: 'prop_thug_glasses',
+    label: 'Thug Life Pixel Shades',
+    category: 'glasses',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="40" viewBox="0 0 160 40">
+        <!-- Pixel shades -->
+        <rect x="0" y="8" width="70" height="24" fill="#000000"/>
+        <rect x="90" y="8" width="70" height="24" fill="#000000"/>
+        <rect x="70" y="14" width="20" height="8" fill="#000000"/>
+        <!-- White pixel glare -->
+        <rect x="10" y="10" width="8" height="8" fill="#FFFFFF"/>
+        <rect x="18" y="18" width="8" height="8" fill="#FFFFFF"/>
+        <rect x="100" y="10" width="8" height="8" fill="#FFFFFF"/>
+        <rect x="108" y="18" width="8" height="8" fill="#FFFFFF"/>
+      </svg>
+    `),
+    size: 0.32,
+    aspect: 4,
+  },
+  {
+    id: 'prop_heart_glasses',
+    label: 'Heart Sunglasses',
+    category: 'glasses',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="70" viewBox="0 0 160 70">
+        <!-- Bridge -->
+        <path d="M 65 30 Q 80 20 95 30" stroke="#FF1493" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <!-- Left Heart -->
+        <path d="M 40 10 A 18 18 0 0 1 70 30 Q 70 48 40 68 Q 10 48 10 30 A 18 18 0 0 1 40 10 Z" fill="#FF69B4" opacity="0.85" stroke="#FF1493" stroke-width="4"/>
+        <path d="M 22 24 A 8 8 0 0 1 34 16" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- Right Heart -->
+        <path d="M 120 10 A 18 18 0 0 1 150 30 Q 150 48 120 68 Q 90 48 90 30 A 18 18 0 0 1 120 10 Z" fill="#FF69B4" opacity="0.85" stroke="#FF1493" stroke-width="4"/>
+        <path d="M 102 24 A 8 8 0 0 1 114 16" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+    `),
+    size: 0.30,
+    aspect: 2.3,
+  },
+  {
+    id: 'prop_star_shades',
+    label: 'Gold Star Shades',
+    category: 'glasses',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="70" viewBox="0 0 160 70">
+        <path d="M 68 35 L 92 35" stroke="#D4AF37" stroke-width="6" stroke-linecap="round"/>
+        <!-- Left Star -->
+        <polygon points="40,5 49,24 70,27 54,42 58,63 40,53 22,63 26,42 10,27 31,24" fill="#FFD700" stroke="#B8860B" stroke-width="3"/>
+        <polygon points="40,12 46,26 60,28 49,38 52,52 40,45 28,52 31,38 20,28 34,26" fill="#FFF275" opacity="0.6"/>
+        <!-- Right Star -->
+        <polygon points="120,5 129,24 150,27 134,42 138,63 120,53 102,63 106,42 90,27 111,24" fill="#FFD700" stroke="#B8860B" stroke-width="3"/>
+        <polygon points="120,12 126,26 140,28 129,38 132,52 120,45 108,52 111,38 100,28 114,26" fill="#FFF275" opacity="0.6"/>
+      </svg>
+    `),
+    size: 0.30,
+    aspect: 2.3,
+  },
+  {
+    id: 'prop_hypno_glasses',
+    label: 'Hypno Party Glasses',
+    category: 'glasses',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="70" viewBox="0 0 160 70">
+        <path d="M 65 35 L 95 35" stroke="#111" stroke-width="6"/>
+        <!-- Left circle swirl -->
+        <circle cx="35" cy="35" r="30" fill="#FFF" stroke="#111" stroke-width="6"/>
+        <circle cx="35" cy="35" r="20" fill="none" stroke="#111" stroke-width="4"/>
+        <circle cx="35" cy="35" r="10" fill="none" stroke="#111" stroke-width="4"/>
+        <circle cx="35" cy="35" r="3" fill="#111"/>
+        <!-- Right circle swirl -->
+        <circle cx="125" cy="35" r="30" fill="#FFF" stroke="#111" stroke-width="6"/>
+        <circle cx="125" cy="35" r="20" fill="none" stroke="#111" stroke-width="4"/>
+        <circle cx="125" cy="35" r="10" fill="none" stroke="#111" stroke-width="4"/>
+        <circle cx="125" cy="35" r="3" fill="#111"/>
+      </svg>
+    `),
+    size: 0.30,
+    aspect: 2.3,
+  },
+
+  // 2. Ears, Headbands & Hats
+  {
+    id: 'prop_cat_ears',
+    label: 'Cute Cat Ears',
+    category: 'headbands',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="180" height="80" viewBox="0 0 180 80">
+        <!-- Headband arch -->
+        <path d="M 15 80 A 80 60 0 0 1 165 80" stroke="#222" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <!-- Left Ear -->
+        <polygon points="25,60 10,10 65,40" fill="#222" stroke="#111" stroke-width="3"/>
+        <polygon points="28,52 18,18 55,38" fill="#FFB6C1"/>
+        <!-- Right Ear -->
+        <polygon points="155,60 170,10 115,40" fill="#222" stroke="#111" stroke-width="3"/>
+        <polygon points="152,52 162,18 125,38" fill="#FFB6C1"/>
+      </svg>
+    `),
+    size: 0.35,
+    aspect: 2.25,
+  },
+  {
+    id: 'prop_bunny_ears',
+    label: 'Bunny Ears Headband',
+    category: 'headbands',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="180" height="120" viewBox="0 0 180 120">
+        <!-- Headband -->
+        <path d="M 20 120 A 75 55 0 0 1 160 120" stroke="#FF69B4" stroke-width="7" fill="none" stroke-linecap="round"/>
+        <!-- Left Bunny Ear -->
+        <path d="M 40 100 C 10 50, 20 5, 50 5 C 75 5, 65 60, 60 100 Z" fill="#FFFFFF" stroke="#FFB6C1" stroke-width="4"/>
+        <path d="M 43 90 C 23 50, 30 15, 50 15 C 65 15, 60 55, 55 90 Z" fill="#FFB6C1"/>
+        <!-- Right Bunny Ear -->
+        <path d="M 140 100 C 170 50, 160 5, 130 5 C 105 5, 115 60, 120 100 Z" fill="#FFFFFF" stroke="#FFB6C1" stroke-width="4"/>
+        <path d="M 137 90 C 157 50, 150 15, 130 15 C 115 15, 120 55, 125 90 Z" fill="#FFB6C1"/>
+      </svg>
+    `),
+    size: 0.35,
+    aspect: 1.5,
+  },
+  {
+    id: 'prop_frog_headband',
+    label: 'Korean Frog Headband',
+    category: 'headbands',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="180" height="90" viewBox="0 0 180 90">
+        <!-- Headband green -->
+        <path d="M 20 90 A 75 55 0 0 1 160 90" stroke="#4CAF50" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <!-- Left Frog Eye -->
+        <circle cx="45" cy="40" r="28" fill="#4CAF50"/>
+        <circle cx="45" cy="40" r="18" fill="#FFFFFF"/>
+        <circle cx="45" cy="40" r="8" fill="#1B5E20"/>
+        <circle cx="48" cy="37" r="3" fill="#FFFFFF"/>
+        <!-- Right Frog Eye -->
+        <circle cx="135" cy="40" r="28" fill="#4CAF50"/>
+        <circle cx="135" cy="40" r="18" fill="#FFFFFF"/>
+        <circle cx="135" cy="40" r="8" fill="#1B5E20"/>
+        <circle cx="138" cy="37" r="3" fill="#FFFFFF"/>
+      </svg>
+    `),
+    size: 0.35,
+    aspect: 2,
+  },
+  {
+    id: 'prop_devil_horns',
+    label: 'Red Devil Horns',
+    category: 'headbands',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="80" viewBox="0 0 160 80">
+        <path d="M 15 80 A 70 50 0 0 1 145 80" stroke="#222" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <!-- Left horn -->
+        <path d="M 25 70 C 20 40, 10 20, 5 10 C 25 20, 50 45, 50 70 Z" fill="#D32F2F" stroke="#9A0007" stroke-width="3"/>
+        <!-- Right horn -->
+        <path d="M 135 70 C 140 40, 150 20, 155 10 C 135 20, 110 45, 110 70 Z" fill="#D32F2F" stroke="#9A0007" stroke-width="3"/>
+      </svg>
+    `),
+    size: 0.32,
+    aspect: 2,
+  },
+  {
+    id: 'prop_angel_halo',
+    label: 'Angel Golden Halo',
+    category: 'headbands',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="60" viewBox="0 0 160 60">
+        <ellipse cx="80" cy="30" rx="65" ry="18" fill="none" stroke="#FFD700" stroke-width="9" filter="drop-shadow(0 0 8px #FFEA79)"/>
+        <ellipse cx="80" cy="30" rx="65" ry="18" fill="none" stroke="#FFF9A6" stroke-width="3"/>
+      </svg>
+    `),
+    size: 0.32,
+    aspect: 2.6,
+  },
+  {
+    id: 'prop_party_hat',
+    label: 'Party Birthday Hat',
+    category: 'headbands',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="90" height="120" viewBox="0 0 90 120">
+        <polygon points="10,110 80,110 45,20" fill="#FF4081" stroke="#C51162" stroke-width="3"/>
+        <circle cx="45" cy="15" r="10" fill="#FFD700"/>
+        <!-- Polka dots -->
+        <circle cx="45" cy="50" r="5" fill="#FFEB3B"/>
+        <circle cx="30" cy="80" r="6" fill="#00E676"/>
+        <circle cx="60" cy="80" r="6" fill="#00E5FF"/>
+      </svg>
+    `),
+    size: 0.22,
+    aspect: 0.75,
+  },
+  {
+    id: 'prop_tiara',
+    label: 'Princess Tiara Crown',
+    category: 'headbands',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="140" height="80" viewBox="0 0 140 80">
+        <path d="M 10 75 Q 70 65 130 75 L 125 45 L 105 55 L 70 20 L 35 55 L 15 45 Z" fill="#FFE082" stroke="#FFB300" stroke-width="3"/>
+        <!-- Gems -->
+        <circle cx="70" cy="35" r="7" fill="#E91E63"/>
+        <circle cx="35" cy="55" r="5" fill="#2196F3"/>
+        <circle cx="105" cy="55" r="5" fill="#2196F3"/>
+      </svg>
+    `),
+    size: 0.28,
+    aspect: 1.75,
+  },
+
+  // 3. Face Props & Funny Expressions
+  {
+    id: 'prop_mustache',
+    label: 'Gentleman Mustache',
+    category: 'face',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="40" viewBox="0 0 120 40">
+        <path d="M 60 25 C 50 10, 20 0, 5 20 C 20 38, 45 35, 60 25 C 75 35, 100 38, 115 20 C 100 0, 70 10, 60 25 Z" fill="#1C1A18"/>
+      </svg>
+    `),
+    size: 0.25,
+    aspect: 3,
+  },
+  {
+    id: 'prop_clown_nose',
+    label: 'Red Clown Nose',
+    category: 'face',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 60 60">
+        <circle cx="30" cy="30" r="26" fill="#FF1744" stroke="#D50000" stroke-width="3"/>
+        <ellipse cx="22" cy="20" rx="7" ry="5" fill="#FFFFFF" opacity="0.8"/>
+      </svg>
+    `),
+    size: 0.15,
+    aspect: 1,
+  },
+  {
+    id: 'prop_blush',
+    label: 'Anime Blush Cheeks',
+    category: 'face',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="140" height="35" viewBox="0 0 140 35">
+        <!-- Left blush -->
+        <ellipse cx="25" cy="18" rx="20" ry="12" fill="#FF6B8B" opacity="0.5"/>
+        <line x1="15" y1="22" x2="25" y2="10" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="25" y1="24" x2="35" y2="12" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Right blush -->
+        <ellipse cx="115" cy="18" rx="20" ry="12" fill="#FF6B8B" opacity="0.5"/>
+        <line x1="105" y1="22" x2="115" y2="10" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round"/>
+        <line x1="115" y1="24" x2="125" y2="12" stroke="#FF3366" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+    `),
+    size: 0.30,
+    aspect: 4,
+  },
+  {
+    id: 'prop_tears',
+    label: 'Crying Anime Tears',
+    category: 'face',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="140" height="90" viewBox="0 0 140 90">
+        <!-- Left stream -->
+        <path d="M 25 5 Q 15 45, 20 85 Q 35 45, 25 5 Z" fill="#00B0FF" opacity="0.85"/>
+        <!-- Right stream -->
+        <path d="M 115 5 Q 105 45, 110 85 Q 125 45, 115 5 Z" fill="#00B0FF" opacity="0.85"/>
+      </svg>
+    `),
+    size: 0.28,
+    aspect: 1.5,
+  },
+  {
+    id: 'prop_bandaid',
+    label: 'Nose Band-Aid',
+    category: 'face',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="80" height="35" viewBox="0 0 80 35">
+        <rect x="5" y="5" width="70" height="25" rx="12" fill="#F4C29D" stroke="#D79E78" stroke-width="2"/>
+        <rect x="25" y="7" width="30" height="21" rx="4" fill="#E8B28B"/>
+        <!-- Red Cross -->
+        <rect x="37" y="12" width="6" height="11" fill="#E91E63"/>
+        <rect x="34" y="15" width="12" height="5" fill="#E91E63"/>
+      </svg>
+    `),
+    size: 0.20,
+    aspect: 2.3,
+  },
+  {
+    id: 'prop_kiss',
+    label: 'Red Lipstick Kiss',
+    category: 'face',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="70" height="50" viewBox="0 0 70 50">
+        <path d="M 10 25 C 20 10, 35 15, 35 22 C 35 15, 50 10, 60 25 C 50 22, 40 28, 35 28 C 30 28, 20 22, 10 25 Z" fill="#D50000"/>
+        <path d="M 15 28 C 25 42, 45 42, 55 28 C 45 34, 25 34, 15 28 Z" fill="#C51162"/>
+      </svg>
+    `),
+    size: 0.18,
+    aspect: 1.4,
+  },
+
+  // 4. Realistic Tape, Paperclips & Pins
+  {
+    id: 'tape_washi_yellow',
+    label: 'Yellow Washi Tape',
+    category: 'tape',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="36" viewBox="0 0 120 36">
+        <path d="M 3 2 L 117 2 L 115 34 L 5 34 Z" fill="#FFF176" opacity="0.8" stroke="#FBC02D" stroke-width="1"/>
+      </svg>
+    `),
+    size: 0.26,
+    aspect: 3.3,
+  },
+  {
+    id: 'tape_washi_pink',
+    label: 'Pink Grid Tape',
+    category: 'tape',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="36" viewBox="0 0 120 36">
+        <rect x="2" y="2" width="116" height="32" fill="#F8BBD0" opacity="0.85"/>
+        <line x1="20" y1="2" x2="20" y2="34" stroke="#F06292" stroke-width="1"/>
+        <line x1="40" y1="2" x2="40" y2="34" stroke="#F06292" stroke-width="1"/>
+        <line x1="60" y1="2" x2="60" y2="34" stroke="#F06292" stroke-width="1"/>
+        <line x1="80" y1="2" x2="80" y2="34" stroke="#F06292" stroke-width="1"/>
+        <line x1="100" y1="2" x2="100" y2="34" stroke="#F06292" stroke-width="1"/>
+        <line x1="2" y1="18" x2="118" y2="18" stroke="#F06292" stroke-width="1"/>
+      </svg>
+    `),
+    size: 0.26,
+    aspect: 3.3,
+  },
+  {
+    id: 'tape_pushpin',
+    label: 'Red Push Pin',
+    category: 'tape',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="40" height="50" viewBox="0 0 40 50">
+        <line x1="20" y1="25" x2="20" y2="50" stroke="#757575" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="20" cy="18" r="14" fill="#E53935" stroke="#B71C1C" stroke-width="2"/>
+        <ellipse cx="16" cy="14" rx="4" ry="2.5" fill="#FFFFFF" opacity="0.7"/>
+      </svg>
+    `),
+    size: 0.12,
+    aspect: 0.8,
+  },
+  {
+    id: 'tape_paperclip',
+    label: 'Silver Paperclip',
+    category: 'tape',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="30" height="70" viewBox="0 0 30 70">
+        <path d="M 8 20 L 8 55 A 7 7 0 0 0 22 55 L 22 15 A 11 11 0 0 0 0 15 L 0 50 A 15 15 0 0 0 30 50 L 30 25" stroke="#B0BEC5" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      </svg>
+    `),
+    size: 0.10,
+    aspect: 0.45,
+  },
+  {
+    id: 'prop_bow_red',
+    label: 'Red Coquette Bow',
+    category: 'tape',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="90" height="60" viewBox="0 0 90 60">
+        <circle cx="45" cy="25" r="7" fill="#B71C1C"/>
+        <path d="M 40 25 C 10 5, 5 45, 40 25 Z" fill="#E53935" stroke="#B71C1C" stroke-width="2"/>
+        <path d="M 50 25 C 80 5, 85 45, 50 25 Z" fill="#E53935" stroke="#B71C1C" stroke-width="2"/>
+        <path d="M 42 28 Q 30 50, 22 58" stroke="#C62828" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <path d="M 48 28 Q 60 50, 68 58" stroke="#C62828" stroke-width="5" fill="none" stroke-linecap="round"/>
+      </svg>
+    `),
+    size: 0.22,
+    aspect: 1.5,
+  },
+
+  // 5. Funny Memes & Studio Badges
+  { id: 'badge_slay', text: 'SLAY 💅', label: 'SLAY', type: 'badge', bg: '#FF2A6D', color: '#FFFFFF', category: 'memes' },
+  { id: 'badge_main', text: 'MAIN CHARACTER 🌟', label: 'Main Character', type: 'badge', bg: '#141413', color: '#FFD700', category: 'memes' },
+  { id: 'badge_nothoughts', text: 'NO THOUGHTS 🧠', label: 'No Thoughts', type: 'badge', bg: '#E0E0E0', color: '#222222', category: 'memes' },
+  { id: 'badge_chaos', text: 'CHAOS ENERGY 🌪️', label: 'Chaos Energy', type: 'badge', bg: '#00E676', color: '#000000', category: 'memes' },
+  { id: 'badge_clown', text: 'CLOWN CERTIFIED 🤡', label: 'Clown Certified', type: 'badge', bg: '#FF9100', color: '#000000', category: 'memes' },
+  { id: 'badge_10out10', text: '10/10 ICONIC', label: '10/10 Iconic', type: 'badge', bg: '#7C4DFF', color: '#FFFFFF', category: 'memes' },
+  { id: 'badge_bestie', text: 'BFF FOREVER 👯‍♀️', label: 'BFF Forever', type: 'badge', bg: '#FF80AB', color: '#FFFFFF', category: 'memes' },
+  { id: 'badge_unbothered', text: 'HOT & UNBOTHERED', label: 'Unbothered', type: 'badge', bg: '#FF5252', color: '#FFFFFF', category: 'memes' },
+  { id: 'badge_omg', text: 'OMG WTF?!', label: 'OMG WTF', type: 'badge', bg: '#2979FF', color: '#FFFFFF', category: 'memes' },
+
+  // 6. Y2K & Chrome Accents
+  {
+    id: 'y2k_chrome_heart',
+    label: '3D Chrome Heart',
+    category: 'y2k',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="70" height="70" viewBox="0 0 70 70">
+        <defs>
+          <linearGradient id="ch" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="35%" stop-color="#C0C0C0"/>
+            <stop offset="70%" stop-color="#808080"/>
+            <stop offset="100%" stop-color="#E8E8E8"/>
+          </linearGradient>
+        </defs>
+        <path d="M 35 15 C 20 -5, 0 10, 0 30 C 0 48, 22 58, 35 68 C 48 58, 70 48, 70 30 C 70 10, 50 -5, 35 15 Z" fill="url(#ch)" stroke="#4A4A4A" stroke-width="2"/>
+        <path d="M 18 18 A 8 8 0 0 1 30 14" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round"/>
+      </svg>
+    `),
+    size: 0.18,
+    aspect: 1,
+  },
+  {
+    id: 'y2k_chrome_star',
+    label: '3D Chrome 4-Point Star',
+    category: 'y2k',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="70" height="70" viewBox="0 0 70 70">
+        <defs>
+          <linearGradient id="cs" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="50%" stop-color="#BDBDBD"/>
+            <stop offset="100%" stop-color="#616161"/>
+          </linearGradient>
+        </defs>
+        <path d="M 35 0 Q 35 35, 70 35 Q 35 35, 35 70 Q 35 35, 0 35 Q 35 35, 35 0 Z" fill="url(#cs)" stroke="#212121" stroke-width="1.5"/>
+      </svg>
+    `),
+    size: 0.18,
+    aspect: 1,
+  },
+  {
+    id: 'y2k_butterfly',
+    label: 'Y2K Chrome Butterfly',
+    category: 'y2k',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="80" height="70" viewBox="0 0 80 70">
+        <path d="M 40 35 Q 15 0, 5 25 Q 0 45, 35 40 Q 15 55, 25 65 Q 40 55, 40 45 Z" fill="#D1C4E9" stroke="#7E57C2" stroke-width="2"/>
+        <path d="M 40 35 Q 65 0, 75 25 Q 80 45, 45 40 Q 65 55, 55 65 Q 40 55, 40 45 Z" fill="#D1C4E9" stroke="#7E57C2" stroke-width="2"/>
+        <line x1="40" y1="20" x2="40" y2="55" stroke="#4527A0" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+    `),
+    size: 0.20,
+    aspect: 1.15,
+  },
+
+  // 7. Emojis
+  { id: 'stk_heart_sparkle', text: '💖', label: 'Sparkle Heart', type: 'emoji', category: 'emojis' },
+  { id: 'stk_sparkle', text: '✨', label: 'Glitter', type: 'emoji', category: 'emojis' },
+  { id: 'stk_cherries', text: '🍒', label: 'Cherries', type: 'emoji', category: 'emojis' },
+  { id: 'stk_camera', text: '📸', label: 'Camera', type: 'emoji', category: 'emojis' },
+  { id: 'stk_peace', text: '✌️', label: 'Peace Sign', type: 'emoji', category: 'emojis' },
+  { id: 'stk_cake', text: '🎂', label: 'Cake', type: 'emoji', category: 'emojis' },
+  { id: 'stk_clover', text: '🍀', label: 'Clover', type: 'emoji', category: 'emojis' },
+  { id: 'stk_cat_paw', text: '🐾', label: 'Cat Paw', type: 'emoji', category: 'emojis' },
+
+  // 8. Film, Camera Labels & Editorial Magazine Stamps
+  { id: 'ed_kodak_label', text: 'KODAK 400', label: 'Kodak Label', type: 'badge', category: 'editorial', bg: '#EAB308', color: '#141413' },
+  { id: 'ed_vogue_issue', text: 'COVER ISSUE', label: 'Magazine Label', type: 'badge', category: 'editorial', bg: '#0A0A0A', color: '#FFFFFF' },
+  { id: 'ed_35mm_frame', text: 'FRAME 24A', label: 'Frame 24A', type: 'badge', category: 'editorial', bg: '#262421', color: '#E6A15C' },
+  { id: 'ed_seoul_booth', text: 'SEOUL 4CUT', label: 'Seoul 4-Cut', type: 'badge', category: 'editorial', bg: '#1E3A8A', color: '#FFFFFF' },
+  { id: 'ed_hand_note', text: 'you & me ♡', label: 'Handwritten Note', type: 'badge', category: 'editorial', bg: '#FAF9F6', color: '#141413' },
+  {
+    id: 'ed_postage_stamp',
+    label: 'Vintage Air Mail Stamp',
+    category: 'editorial',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="90" height="70" viewBox="0 0 90 70">
+        <rect x="4" y="4" width="82" height="62" fill="#FAF6EE" stroke="#8C3B3B" stroke-width="2" stroke-dasharray="4 3"/>
+        <circle cx="45" cy="35" r="20" fill="none" stroke="#8C3B3B" stroke-width="1.5"/>
+        <text x="45" y="33" font-family="monospace" font-size="8" font-weight="bold" fill="#8C3B3B" text-anchor="middle">POSE.</text>
+        <text x="45" y="44" font-family="monospace" font-size="6" fill="#8C3B3B" text-anchor="middle">AIR MAIL</text>
+      </svg>
+    `),
+    size: 0.24,
+    aspect: 1.3,
+  },
+
+  // 9. Flowers & Coquette Ribbons
+  {
+    id: 'fl_coquette_bow',
+    label: 'Coquette Silk Bow',
+    category: 'floral',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="100" height="70" viewBox="0 0 100 70">
+        <path d="M50 32 C25 8, 5 18, 15 38 C22 50, 42 40, 50 35 Z" fill="#F9A8D4" stroke="#DB2777" stroke-width="2"/>
+        <path d="M50 32 C75 8, 95 18, 85 38 C78 50, 58 40, 50 35 Z" fill="#F9A8D4" stroke="#DB2777" stroke-width="2"/>
+        <path d="M46 36 L30 64 L42 60 L50 38 Z" fill="#F472B6" stroke="#DB2777" stroke-width="1.5"/>
+        <path d="M54 36 L70 64 L58 60 L50 38 Z" fill="#F472B6" stroke="#DB2777" stroke-width="1.5"/>
+        <circle cx="50" cy="34" r="6" fill="#EC4899" stroke="#DB2777" stroke-width="2"/>
+      </svg>
+    `),
+    size: 0.24,
+    aspect: 1.4,
+  },
+  {
+    id: 'fl_daisy',
+    label: 'Pastel Daisy Flower',
+    category: 'floral',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+        <g fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.5">
+          <ellipse cx="40" cy="18" rx="9" ry="15"/>
+          <ellipse cx="40" cy="62" rx="9" ry="15"/>
+          <ellipse cx="18" cy="40" rx="15" ry="9"/>
+          <ellipse cx="62" cy="40" rx="15" ry="9"/>
+          <ellipse cx="24" cy="24" rx="12" ry="8" transform="rotate(45 24 24)"/>
+          <ellipse cx="56" cy="56" rx="12" ry="8" transform="rotate(45 56 56)"/>
+          <ellipse cx="56" cy="24" rx="12" ry="8" transform="rotate(-45 56 24)"/>
+          <ellipse cx="24" cy="56" rx="12" ry="8" transform="rotate(-45 24 56)"/>
+        </g>
+        <circle cx="40" cy="40" r="11" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5"/>
+      </svg>
+    `),
+    size: 0.2,
+    aspect: 1,
+  },
+  { id: 'fl_tulip', text: '🌷', label: 'Spring Tulip', type: 'emoji', category: 'floral' },
+  { id: 'fl_sakura', text: '🌸', label: 'Sakura', type: 'emoji', category: 'floral' },
+
+  // 10. Seasonal & Celebration Stickers
+  { id: 'sea_xmas_tree', text: '🎄', label: 'Christmas Tree', type: 'emoji', category: 'seasonal' },
+  { id: 'sea_snowflake', text: '❄️', label: 'Snowflake', type: 'emoji', category: 'seasonal' },
+  { id: 'sea_champagne', text: '🥂', label: 'Champagne', type: 'emoji', category: 'seasonal' },
+  { id: 'sea_fireworks', text: '🎆', label: 'Fireworks', type: 'emoji', category: 'seasonal' },
+  { id: 'sea_pumpkin', text: '🎃', label: 'Halloween', type: 'emoji', category: 'seasonal' },
+  { id: 'sea_party_hat', text: '🥳', label: 'Birthday Vibe', type: 'emoji', category: 'seasonal' },
+  { id: 'sea_grad', text: '🎓', label: 'Graduation', type: 'emoji', category: 'seasonal' },
+  { id: 'sea_bday_badge', text: 'HAPPY BDAY', label: 'Birthday Tag', type: 'badge', category: 'seasonal', bg: '#F59E0B', color: '#FFFFFF' },
+  { id: 'sea_xmas_badge', text: 'DEC 25', label: 'Christmas Tag', type: 'badge', category: 'seasonal', bg: '#166534', color: '#FEF3C7' },
+  { id: 'sea_ny_badge', text: 'HAPPY 2027', label: 'New Year Tag', type: 'badge', category: 'seasonal', bg: '#111827', color: '#FDE68A' },
+];
