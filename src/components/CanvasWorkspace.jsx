@@ -1,0 +1,2094 @@
+import React, { useRef, useState, useCallback, useEffect } from 'react';
+import { 
+  ZoomIn, ZoomOut, Maximize2, Move, RotateCw, RotateCcw, 
+  Trash2, Plus, Crop, Copy, ClipboardPaste, ArrowUp, ArrowDown, RefreshCw
+} from 'lucide-react';
+import { LAYOUTS, THEMES } from '../utils/templatesData';
+import { buildCssFilter, PRESETS } from '../utils/imageProcessing';
+import { createTrackedBlobUrl } from '../utils/privacyUtils';
+
+export default function CanvasWorkspace({
+  layoutId = 'strip_4',
+  themeId = 'minimalist',
+  photos = [],
+  selectedSlotIndex = 0,
+  onSelectSlot,
+  onUpdatePhotoAdjustment,
+  onRemovePhotoFromSlot,
+  onDropPhotoToSlot,
+  interactionMode = 'photo', // 'photo' | 'frame'
+  slotOverrides = {},
+  extraFrames = [],
+  hasCopiedPhoto = false,
+  hasCopiedFrame = false,
+  onCopySlot,
+  onPasteToSlot,
+  onUpdateSlotOverride,
+  onResetSlotOverride,
+  onDeleteFrame,
+  onOpenCropModal,
+  caption = null,
+  captionSize = 13,
+  dateText = '',
+  showDate = true,
+  showBarcode = true,
+  showLogo = true,
+  logoPosition = 'bottom',
+  stickers = [],
+  onUpdateSticker,
+  onRemoveSticker,
+  onDuplicateSticker,
+  onMoveStickerLayer,
+  onTriggerUploadOrCamera,
+  isComparingOriginal = false,
+  customTheme = {},
+  isMobileSheetOpen = false,
+}) {
+  const containerRef = useRef(null);
+  const layout = LAYOUTS.find((l) => l.id === layoutId) || LAYOUTS[0];
+  const theme = { ...(THEMES.find((t) => t.id === themeId) || THEMES[0]), ...customTheme };
+  const effectiveSlots = [...layout.slots, ...extraFrames].map((s, idx) =>
+    slotOverrides && slotOverrides[idx] ? { ...s, ...slotOverrides[idx] } : s
+  );
+
+  const [zoomScale, setZoomScale] = useState(1);
+  const [activeStickerId, setActiveStickerId] = useState(null);
+  const [containerWidth, setContainerWidth] = useState(360);
+  const [containerHeight, setContainerHeight] = useState(540);
+  const [croppedPreviews, setCroppedPreviews] = useState({});
+  const [pixelatedPreviews, setPixelatedPreviews] = useState({});
+  const [photoDimensions, setPhotoDimensions] = useState({});
+
+  // Track exact rendered width of composition container so preview & 300 DPI export scale identically
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect.width > 0) {
+          setContainerWidth(entry.contentRect.width);
+          setContainerHeight(entry.contentRect.height || entry.contentRect.width * 1.5);
+        }
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Generate crisp non-destructive cropped preview URLs when photo.adjustments.crop changes
+  useEffect(() => {
+    let cancelled = false;
+    photos.forEach((photo) => {
+      const crop = photo?.adjustments?.crop;
+      if (!photo?.url || !crop || !crop.width || !crop.height) return;
+      const cacheKey = `${photo.url}_${crop.x.toFixed(4)}_${crop.y.toFixed(4)}_${crop.width.toFixed(4)}_${crop.height.toFixed(4)}`;
+      if (croppedPreviews[photo.id]?.key === cacheKey) return;
+
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (cancelled) return;
+        const imgW = img.naturalWidth || img.width;
+        const imgH = img.naturalHeight || img.height;
+        const sx = crop.x * imgW;
+        const sy = crop.y * imgH;
+        const sw = Math.max(1, crop.width * imgW);
+        const sh = Math.max(1, crop.height * imgH);
+        const maxDim = 900;
+        const scale = Math.min(1, maxDim / Math.max(sw, sh));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(sw * scale));
+        c.height = Math.max(1, Math.round(sh * scale));
+        const cx = c.getContext('2d');
+        cx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+        const dataUrl = c.toDataURL('image/jpeg', 0.9);
+        c.width = 0;
+        c.height = 0;
+        if (!cancelled) {
+          setCroppedPreviews((prev) => ({
+            ...prev,
+            [photo.id]: { key: cacheKey, url: dataUrl },
+          }));
+        }
+      };
+      img.src = photo.url;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [photos, croppedPreviews]);
+
+  // Generate crisp pixelated previews for low-res / digicam / VHS filters
+  useEffect(() => {
+    let cancelled = false;
+    photos.forEach((photo) => {
+      if (!photo?.url) return;
+      const preset = PRESETS.find((p) => p.id === (photo.presetId || 'original'));
+      const lowRes = preset?.effects?.lowRes;
+      const intensity = (photo.adjustments?.filterIntensity ?? 100) / 100;
+      if (!lowRes || intensity <= 0.2) return;
+
+      const crop = photo.adjustments?.crop;
+      const baseKey = crop
+        ? `${photo.url}_${crop.x.toFixed(3)}_${crop.y.toFixed(3)}_${crop.width.toFixed(3)}_${crop.height.toFixed(3)}`
+        : photo.url;
+      const cacheKey = `${baseKey}_${preset.id}_${lowRes.pixelScale}`;
+      if (pixelatedPreviews[photo.id]?.key === cacheKey) return;
+
+      const srcUrl = (crop && croppedPreviews[photo.id]?.url) || photo.url;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (cancelled) return;
+        const imgW = img.naturalWidth || img.width;
+        const imgH = img.naturalHeight || img.height;
+        const targetW = Math.max(20, Math.round(220 * lowRes.pixelScale));
+        const targetH = Math.max(20, Math.round(targetW * (imgH / Math.max(1, imgW))));
+        const c = document.createElement('canvas');
+        c.width = targetW;
+        c.height = targetH;
+        const cx = c.getContext('2d');
+        cx.imageSmoothingEnabled = false;
+        cx.drawImage(img, 0, 0, targetW, targetH);
+        const dataUrl = c.toDataURL('image/png');
+        c.width = 0;
+        c.height = 0;
+        if (!cancelled) {
+          setPixelatedPreviews((prev) => ({
+            ...prev,
+            [photo.id]: { key: cacheKey, url: dataUrl },
+          }));
+        }
+      };
+      img.src = srcUrl;
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [photos, croppedPreviews, pixelatedPreviews]);
+
+  // Multi-touch pinch & pan gesture tracking for photo slots
+  const gestureRef = useRef({
+    activeSlot: null,
+    mode: null, // 'touch_pinch' | 'touch_pan' | 'mouse_pan'
+    initDistance: 0,
+    initZoom: 1,
+    startX: 0,
+    startY: 0,
+    initPanX: 0,
+    initPanY: 0,
+    slotW: 200,
+    slotH: 200,
+  });
+
+  // Dragging states for stickers
+  const dragRef = useRef({
+    type: null,
+    id: null,
+    startX: 0,
+    startY: 0,
+    initStkX: 0,
+    initStkY: 0,
+    containerW: 1,
+    containerH: 1,
+  });
+
+  const [isDraggingNow, setIsDraggingNow] = useState(false);
+  const [dragOverSlot, setDragOverSlot] = useState(null);
+
+  // 1. Photo & Frame Gesture Handlers
+  const handleSlotTouchStart = (e, slotIndex) => {
+    if (e.target.closest('[data-frame-control]')) return;
+    onSelectSlot(slotIndex);
+
+    // Frame movement mode
+    if (interactionMode === 'frame' && e.touches.length === 1) {
+      const t0 = e.touches[0];
+      const rect = containerRef.current?.getBoundingClientRect();
+      const slot = effectiveSlots[slotIndex];
+      gestureRef.current = {
+        activeSlot: slotIndex,
+        mode: 'frame_touch_move',
+        startX: t0.clientX,
+        startY: t0.clientY,
+        initSlotX: slot.x,
+        initSlotY: slot.y,
+        slotW: slot.w,
+        slotH: slot.h,
+        containerW: rect?.width || 360,
+        containerH: rect?.height || 540,
+      };
+      setIsDraggingNow(true);
+      return;
+    }
+
+    const photo = photos[slotIndex];
+    if (!photo || !photo.url) return;
+
+    const slotElement = e.currentTarget;
+    const rect = slotElement.getBoundingClientRect();
+    const currentZoom = photo.adjustments?.zoom || 1;
+    const currentPanX = photo.adjustments?.panX || 0;
+    const currentPanY = photo.adjustments?.panY || 0;
+
+    if (e.touches.length === 2) {
+      // 2-finger Pinch-to-Zoom & Midpoint Pan
+      const t0 = e.touches[0];
+      const t1 = e.touches[1];
+      const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      const midX = (t0.clientX + t1.clientX) / 2;
+      const midY = (t0.clientY + t1.clientY) / 2;
+
+      gestureRef.current = {
+        activeSlot: slotIndex,
+        mode: 'touch_pinch',
+        initDistance: Math.max(dist, 10),
+        initZoom: currentZoom,
+        startX: midX,
+        startY: midY,
+        initPanX: currentPanX,
+        initPanY: currentPanY,
+        slotW: rect.width || 200,
+        slotH: rect.height || 200,
+      };
+      setIsDraggingNow(true);
+    } else if (e.touches.length === 1) {
+      // 1-finger Pan
+      const t0 = e.touches[0];
+      gestureRef.current = {
+        activeSlot: slotIndex,
+        mode: 'touch_pan',
+        startX: t0.clientX,
+        startY: t0.clientY,
+        initPanX: currentPanX,
+        initPanY: currentPanY,
+        initZoom: currentZoom,
+        slotW: rect.width || 200,
+        slotH: rect.height || 200,
+      };
+      setIsDraggingNow(true);
+    }
+  };
+
+  const handleSlotTouchMove = (e, slotIndex) => {
+    if (gestureRef.current.activeSlot !== slotIndex) return;
+
+    const g = gestureRef.current;
+
+    if (g.mode === 'touch_pinch' && e.touches.length >= 2) {
+      const t0 = e.touches[0];
+      const t1 = e.touches[1];
+      const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      const scaleRatio = dist / g.initDistance;
+
+      // Scale zoom smoothly between 0.3x and 3.5x (allows zooming out large photos!)
+      const newZoom = Math.min(3.5, Math.max(0.3, +(g.initZoom * scaleRatio).toFixed(2)));
+
+      // Midpoint pan delta while pinching
+      const midX = (t0.clientX + t1.clientX) / 2;
+      const midY = (t0.clientY + t1.clientY) / 2;
+      const dx = midX - g.startX;
+      const dy = midY - g.startY;
+
+      const deltaPanX = (dx / (g.slotW * 0.5)) * 100;
+      const deltaPanY = (dy / (g.slotH * 0.5)) * 100;
+      const newPanX = Math.round(Math.max(-100, Math.min(100, g.initPanX + deltaPanX)));
+      const newPanY = Math.round(Math.max(-100, Math.min(100, g.initPanY + deltaPanY)));
+
+      if (onUpdatePhotoAdjustment) {
+        onUpdatePhotoAdjustment(slotIndex, {
+          zoom: newZoom,
+          panX: newPanX,
+          panY: newPanY,
+        });
+      }
+    } else if (g.mode === 'frame_touch_move' && e.touches.length === 1) {
+      const t0 = e.touches[0];
+      const dx = (t0.clientX - g.startX) / g.containerW;
+      const dy = (t0.clientY - g.startY) / g.containerH;
+      const nx = Math.max(0, Math.min(1 - g.slotW, g.initSlotX + dx));
+      const ny = Math.max(0, Math.min(1 - g.slotH, g.initSlotY + dy));
+      onUpdateSlotOverride?.(slotIndex, { x: nx, y: ny });
+    } else if (g.mode === 'touch_pan' && e.touches.length === 1) {
+      const t0 = e.touches[0];
+      const dx = t0.clientX - g.startX;
+      const dy = t0.clientY - g.startY;
+
+      const deltaPanX = (dx / (g.slotW || 200)) * 100;
+      const deltaPanY = (dy / (g.slotH || 200)) * 100;
+      const newPanX = Math.round(Math.max(-80, Math.min(80, g.initPanX + deltaPanX)));
+      const newPanY = Math.round(Math.max(-80, Math.min(80, g.initPanY + deltaPanY)));
+
+      if (onUpdatePhotoAdjustment) {
+        onUpdatePhotoAdjustment(slotIndex, {
+          panX: newPanX,
+          panY: newPanY,
+        });
+      }
+    }
+  };
+
+  const handleSlotTouchEnd = () => {
+    if (gestureRef.current.activeSlot !== null) {
+      gestureRef.current = {
+        activeSlot: null,
+        mode: null,
+        initDistance: 0,
+        initZoom: 1,
+        startX: 0,
+        startY: 0,
+        initPanX: 0,
+        initPanY: 0,
+        slotW: 200,
+        slotH: 200,
+      };
+      setIsDraggingNow(false);
+    }
+  };
+
+  // Desktop Mouse Drag / Pan Handler (Supports both Move Photo and Move Frame modes)
+  const handleSlotMouseDown = (e, slotIndex) => {
+    if (e.button !== 0) return;
+    if (e.target.closest('[data-frame-control]')) return;
+    e.stopPropagation();
+    onSelectSlot(slotIndex);
+
+    if (interactionMode === 'frame') {
+      const rect = containerRef.current?.getBoundingClientRect();
+      const slot = effectiveSlots[slotIndex];
+      const startX = e.clientX;
+      const startY = e.clientY;
+      const cW = rect?.width || 360;
+      const cH = rect?.height || 540;
+      setIsDraggingNow(true);
+
+      const onMove = (moveEvt) => {
+        const dx = (moveEvt.clientX - startX) / cW;
+        const dy = (moveEvt.clientY - startY) / cH;
+        const nx = Math.max(0, Math.min(1 - slot.w, slot.x + dx));
+        const ny = Math.max(0, Math.min(1 - slot.h, slot.y + dy));
+        onUpdateSlotOverride?.(slotIndex, { x: nx, y: ny });
+      };
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        setIsDraggingNow(false);
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      return;
+    }
+
+    const photo = photos[slotIndex];
+    if (!photo || !photo.url) return;
+
+    const slotElement = e.currentTarget;
+    const rect = slotElement.getBoundingClientRect();
+
+    gestureRef.current = {
+      activeSlot: slotIndex,
+      mode: 'mouse_pan',
+      startX: e.clientX,
+      startY: e.clientY,
+      initPanX: photo.adjustments?.panX || 0,
+      initPanY: photo.adjustments?.panY || 0,
+      initZoom: photo.adjustments?.zoom || 1,
+      slotW: rect.width || 200,
+      slotH: rect.height || 200,
+    };
+    setIsDraggingNow(true);
+
+    const onMouseMove = (moveEvt) => {
+      if (gestureRef.current.activeSlot !== slotIndex || gestureRef.current.mode !== 'mouse_pan') return;
+      const dx = moveEvt.clientX - gestureRef.current.startX;
+      const dy = moveEvt.clientY - gestureRef.current.startY;
+      const deltaPanX = (dx / (gestureRef.current.slotW || 200)) * 100;
+      const deltaPanY = (dy / (gestureRef.current.slotH || 200)) * 100;
+      const newPanX = Math.round(Math.max(-80, Math.min(80, gestureRef.current.initPanX + deltaPanX)));
+      const newPanY = Math.round(Math.max(-80, Math.min(80, gestureRef.current.initPanY + deltaPanY)));
+      onUpdatePhotoAdjustment?.(slotIndex, { panX: newPanX, panY: newPanY });
+    };
+
+    const onMouseUp = () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+      gestureRef.current = { activeSlot: null, mode: null };
+      setIsDraggingNow(false);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
+  };
+
+  // Quick Photo Zoom in Slot
+  const handleSlotZoom = useCallback((slotIndex, delta) => {
+    const photo = photos[slotIndex];
+    const currentZoom = photo?.adjustments?.zoom || 1;
+    const nextZoom = Math.min(3.5, Math.max(0.3, +(currentZoom + delta).toFixed(1)));
+    if (onUpdatePhotoAdjustment) {
+      onUpdatePhotoAdjustment(slotIndex, { zoom: nextZoom });
+    }
+  }, [photos, onUpdatePhotoAdjustment]);
+
+  // 8-direction Frame Resize Handler (corners + edges)
+  const startFrameResize = (e, slotIndex, slot, dir) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const rect = containerRef.current?.getBoundingClientRect();
+    const cW = rect?.width || 360;
+    const cH = rect?.height || 540;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const initX = slot.x;
+    const initY = slot.y;
+    const initW = slot.w;
+    const initH = slot.h;
+    const minW = 0.12;
+    const minH = 0.08;
+
+    const onMove = (mEvt) => {
+      const dx = (mEvt.clientX - startX) / cW;
+      const dy = (mEvt.clientY - startY) / cH;
+      let nx = initX;
+      let ny = initY;
+      let nw = initW;
+      let nh = initH;
+
+      if (dir.includes('e')) {
+        nw = Math.max(minW, Math.min(1 - initX, initW + dx));
+      }
+      if (dir.includes('s')) {
+        nh = Math.max(minH, Math.min(1 - initY, initH + dy));
+      }
+      if (dir.includes('w')) {
+        const clampedX = Math.max(0, Math.min(initX + initW - minW, initX + dx));
+        nw = initW + (initX - clampedX);
+        nx = clampedX;
+      }
+      if (dir.includes('n')) {
+        const clampedY = Math.max(0, Math.min(initY + initH - minH, initY + dy));
+        nh = initH + (initY - clampedY);
+        ny = clampedY;
+      }
+
+      onUpdateSlotOverride?.(slotIndex, { x: nx, y: ny, w: nw, h: nh });
+    };
+
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
+  // Direct Drag-and-Drop onto Slot Containers
+  const ALLOWED_DROP_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+
+  const handleSlotDragOver = (e, slotIndex) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.dataTransfer) {
+      e.dataTransfer.dropEffect = 'copy';
+    }
+    if (dragOverSlot !== slotIndex) {
+      setDragOverSlot(slotIndex);
+    }
+  };
+
+  const handleSlotDragLeave = (e, slotIndex) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (dragOverSlot === slotIndex && !e.currentTarget.contains(e.relatedTarget)) {
+      setDragOverSlot(null);
+    }
+  };
+
+  const handleSlotDrop = (e, slotIndex) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragOverSlot(null);
+    if (!onDropPhotoToSlot) return;
+
+    const sessionIndexStr = e.dataTransfer?.getData('text/pose-photo-index');
+    if (sessionIndexStr !== undefined && sessionIndexStr !== '') {
+      const sourceIndex = parseInt(sessionIndexStr, 10);
+      if (!Number.isNaN(sourceIndex)) {
+        onDropPhotoToSlot(slotIndex, { sourceIndex });
+        return;
+      }
+    }
+
+    const files = Array.from(e.dataTransfer?.files || []);
+    const imageFile = files.find((f) => ALLOWED_DROP_TYPES.includes(f.type) || f.type.startsWith('image/'));
+    if (imageFile) {
+      const url = createTrackedBlobUrl(imageFile);
+      const newPhoto = {
+        id: `photo_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
+        url,
+        name: imageFile.name,
+        presetId: 'original',
+        adjustments: {
+          brightness: 0,
+          contrast: 0,
+          saturation: 0,
+          warmth: 0,
+          grain: 0,
+          vignette: 0,
+          fade: 0,
+          zoom: 1,
+          panX: 0,
+          panY: 0,
+          rotation: 0,
+          flipH: false,
+          flipV: false,
+          filterIntensity: 100,
+        },
+      };
+      onDropPhotoToSlot(slotIndex, { newPhoto });
+    }
+  };
+
+  const handleSlotZoomRef = useRef(handleSlotZoom);
+  handleSlotZoomRef.current = handleSlotZoom;
+
+  // Non-passive wheel listener for smooth mouse-wheel zoom without passive event warnings
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const onNativeWheel = (e) => {
+      const slotEl = e.target.closest('[data-slot-index]');
+      if (!slotEl) return;
+      e.preventDefault();
+      const idx = Number(slotEl.getAttribute('data-slot-index'));
+      if (!Number.isNaN(idx)) {
+        handleSlotZoomRef.current(idx, e.deltaY < 0 ? 0.15 : -0.15);
+      }
+    };
+
+    el.addEventListener('wheel', onNativeWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onNativeWheel);
+  }, []);
+
+  const handleResetSlotPan = (slotIndex) => {
+    if (onUpdatePhotoAdjustment) {
+      onUpdatePhotoAdjustment(slotIndex, { panX: 0, panY: 0, zoom: 1 });
+    }
+  };
+
+  // 2. Sticker Drag Handlers
+  const handleStickerPointerDown = (e, stk) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (e.target.closest('[data-sticker-control]')) return;
+    e.stopPropagation();
+    setActiveStickerId(stk.id);
+
+    const rect = containerRef.current?.getBoundingClientRect();
+    const containerW = rect ? rect.width : 400;
+    const containerH = rect ? rect.height : 600;
+
+    dragRef.current = {
+      type: 'sticker',
+      id: stk.id,
+      startX: e.clientX,
+      startY: e.clientY,
+      initStkX: stk.x,
+      initStkY: stk.y,
+      containerW,
+      containerH,
+    };
+
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setIsDraggingNow(true);
+  };
+
+  const handleStickerPointerMove = (e, stkId) => {
+    if (!isDraggingNow || dragRef.current.type !== 'sticker' || dragRef.current.id !== stkId) return;
+    e.stopPropagation();
+
+    const dx = e.clientX - dragRef.current.startX;
+    const dy = e.clientY - dragRef.current.startY;
+
+    const deltaX = dx / dragRef.current.containerW;
+    const deltaY = dy / dragRef.current.containerH;
+
+    const newX = Math.max(0.04, Math.min(0.96, dragRef.current.initStkX + deltaX));
+    const newY = Math.max(0.04, Math.min(0.96, dragRef.current.initStkY + deltaY));
+
+    if (onUpdateSticker) {
+      onUpdateSticker(stkId, { x: newX, y: newY });
+    }
+  };
+
+  const handleStickerPointerUp = (e) => {
+    if (dragRef.current.type === 'sticker') {
+      try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
+      dragRef.current.type = null;
+      setIsDraggingNow(false);
+    }
+  };
+
+  // Sticker Transform Helpers (Rotate, Scale)
+  const handleRotateSticker = (stkId, deltaDeg) => {
+    const stk = stickers.find((s) => s.id === stkId);
+    if (!stk || !onUpdateSticker) return;
+    const newRot = ((stk.rotation || 0) + deltaDeg) % 360;
+    onUpdateSticker(stkId, { rotation: newRot });
+  };
+
+  const handleScaleSticker = (stkId, deltaScale) => {
+    const stk = stickers.find((s) => s.id === stkId);
+    if (!stk || !onUpdateSticker) return;
+    const newScale = Math.max(0.3, Math.min(3.5, +( (stk.scale || 1) + deltaScale ).toFixed(2)));
+    onUpdateSticker(stkId, { scale: newScale });
+  };
+
+  // Determine typography class
+  let fontClass = 'font-sans';
+  if (theme.fontStyle === 'serif') fontClass = 'font-serif';
+  if (theme.fontStyle === 'mono') fontClass = 'font-mono';
+  if (theme.fontStyle === 'handwriting') fontClass = 'font-handwriting';
+  if (theme.fontStyle === 'script') fontClass = 'font-script';
+  if (theme.fontStyle === 'display') fontClass = 'font-display';
+  if (theme.fontStyle === 'korean') fontClass = 'font-korean';
+
+  const userCaption = caption !== null && caption !== undefined ? caption : (theme.defaultCaption || '');
+  const userDate = dateText || (showDate ? new Date().toISOString().slice(0, 10).replace(/-/g, '.') : '');
+
+  const getAspectRatioStyle = () => {
+    // Dynamic max-height: adapts on mobile screens so canvas never clips when bottom sheet is open
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+    const maxH = isMobile ? (isMobileSheetOpen ? '38vh' : '62vh') : '80vh';
+
+    switch (layout.id) {
+      case 'strip_4':
+      case 'strip_4_wide':
+      case 'strip_4_film':
+      case 'strip_3':
+      case 'strip_5':
+        return { aspectRatio: layout.aspectRatio || '1 / 3', height: maxH, width: 'auto', maxWidth: '100%' };
+      case 'ig_story_single':
+      case 'ig_story_3':
+      case 'ig_story_collage':
+        return { aspectRatio: '9 / 16', height: maxH, width: 'auto', maxWidth: '100%' };
+      case 'double_strip_4':
+      case 'grid_4':
+      case 'duo_v':
+      case 'grid_6':
+      case 'grid_8':
+      case 'contact_sheet_6':
+      case 'contact_sheet_8':
+      case 'polaroid_duo':
+      case 'polaroid_trio':
+      case 'magazine_cover':
+      case 'photo_journal':
+      case 'scrapbook_4':
+      case 'single':
+      case 'collage_asymmetric':
+      case 'heart_collage':
+      case 'photocard_duo':
+        return { aspectRatio: '2 / 3', height: maxH, width: 'auto', maxWidth: '100%' };
+      case 'polaroid':
+      case 'grid_9':
+        return { aspectRatio: '1 / 1.15', height: maxH, width: 'auto', maxWidth: '100%' };
+      case 'duo_h':
+        return { aspectRatio: '4 / 3', width: '100%', maxWidth: '576px', maxHeight: maxH };
+      case 'cinema_wide':
+      case 'postcard_multi':
+        return { aspectRatio: '3 / 2', width: '100%', maxWidth: '576px', maxHeight: maxH };
+      default:
+        return { aspectRatio: layout.aspectRatio || '2 / 3', height: maxH, width: 'auto', maxWidth: '100%' };
+    }
+  };
+
+  return (
+    <div 
+      onClick={() => {
+        setActiveStickerId(null);
+        onSelectSlot?.(null);
+      }}
+      className="relative w-full h-full flex flex-col items-center justify-center p-1 sm:p-4 select-none overflow-hidden"
+    >
+      
+      {/* Zoom / Viewport controls */}
+      <div className="absolute top-2 right-2 z-30 flex items-center gap-1 bg-white/85 backdrop-blur-md px-2 py-1 rounded-full border border-studio-200 shadow-subtle text-studio-700 text-xs">
+        <button
+          onClick={() => setZoomScale((prev) => Math.max(0.7, prev - 0.1))}
+          className="p-1 hover:text-studio-900 active:scale-95 transition-transform"
+          title="Zoom out"
+        >
+          <ZoomOut className="w-3.5 h-3.5" />
+        </button>
+        <span className="font-mono text-[11px] px-1">{Math.round(zoomScale * 100)}%</span>
+        <button
+          onClick={() => setZoomScale((prev) => Math.min(1.4, prev + 0.1))}
+          className="p-1 hover:text-studio-900 active:scale-95 transition-transform"
+          title="Zoom in"
+        >
+          <ZoomIn className="w-3.5 h-3.5" />
+        </button>
+        <button
+          onClick={() => setZoomScale(1)}
+          className="p-1 hover:text-studio-900 active:scale-95 transition-transform border-l border-studio-200 pl-1.5 ml-0.5"
+          title="Reset zoom"
+        >
+          <Maximize2 className="w-3 h-3" />
+        </button>
+      </div>
+
+      {/* Main Composition Canvas Frame */}
+      <div 
+        ref={containerRef}
+        style={{
+          transform: `scale(${zoomScale})`,
+          transition: isDraggingNow ? 'none' : 'transform 0.15s ease-out',
+          ...getAspectRatioStyle()
+        }}
+        className="relative shadow-korean-booth rounded-xl overflow-hidden transition-all duration-300 flex flex-col"
+      >
+        {/* Composition Background */}
+        <div 
+          style={{
+            backgroundColor: customTheme.bgType === 'color' ? (customTheme.bgValue || theme.bgColor) : (theme.bgColor || '#FAF9F6'),
+            backgroundImage:
+              customTheme.bgType === 'gradient'
+                ? customTheme.bgValue
+                : (customTheme.bgType === 'svg' || customTheme.bgType === 'image')
+                ? `url("${customTheme.bgValue}")`
+                : (!customTheme.bgType && theme.bgType === 'gradient' ? theme.bgValue : 'none'),
+            backgroundSize:
+              customTheme.bgType === 'svg'
+                ? '50px 50px'
+                : (customTheme.bgType === 'image' ? 'cover' : 'auto'),
+            backgroundPosition: 'center',
+            backgroundRepeat: customTheme.bgType === 'svg' ? 'repeat' : 'no-repeat',
+          }}
+          className={`absolute inset-0 z-0 ${theme.pattern === 'grain' ? 'film-grain' : ''}`}
+        />
+
+        {/* Decorative Theme Pattern Layer (dots, snow, stars, hearts, confetti, grid, stripes, checker) */}
+        {!customTheme.bgType && theme.pattern && theme.pattern !== 'none' && theme.pattern !== 'grain' && (
+          <div
+            style={{
+              opacity: 0.25,
+              backgroundImage:
+                theme.pattern === 'dots'
+                  ? `radial-gradient(${theme.accentColor || '#000'} 1.5px, transparent 1.5px)`
+                  : theme.pattern === 'grid'
+                  ? `linear-gradient(to right, ${theme.accentColor || '#000'} 1px, transparent 1px), linear-gradient(to bottom, ${theme.accentColor || '#000'} 1px, transparent 1px)`
+                  : theme.pattern === 'stripes'
+                  ? `repeating-linear-gradient(45deg, ${theme.accentColor || '#000'}, ${theme.accentColor || '#000'} 2px, transparent 2px, transparent 14px)`
+                  : theme.pattern === 'checker'
+                  ? `repeating-conic-gradient(${theme.accentColor || '#000'} 0% 25%, transparent 0% 50%)`
+                  : theme.pattern === 'snow'
+                  ? `radial-gradient(#FFFFFF 2px, transparent 2px), radial-gradient(#FFFFFF 1.5px, transparent 1.5px)`
+                  : theme.pattern === 'stars'
+                  ? `radial-gradient(${theme.accentColor || '#FFD700'} 1.8px, transparent 1.8px)`
+                  : theme.pattern === 'confetti'
+                  ? `radial-gradient(${theme.accentColor || '#F59E0B'} 2.2px, transparent 2.2px), radial-gradient(#EC4899 2px, transparent 2px)`
+                  : theme.pattern === 'hearts'
+                  ? `radial-gradient(${theme.accentColor || '#D84B6F'} 2px, transparent 2px)`
+                  : undefined,
+              backgroundSize:
+                theme.pattern === 'grid' ? '22px 22px' :
+                theme.pattern === 'checker' ? '20px 20px' :
+                theme.pattern === 'snow' ? '30px 30px' : '18px 18px',
+              backgroundPosition: theme.pattern === 'snow' || theme.pattern === 'confetti' ? '0 0, 12px 12px' : undefined,
+            }}
+            className="absolute inset-0 z-0 pointer-events-none"
+          />
+        )}
+
+        {/* 35mm Film Sprocket Perforations */}
+        {theme.hasSprockets && (
+          <div className="absolute inset-y-0 left-0 right-0 pointer-events-none flex justify-between px-1.5 py-4 z-10">
+            <div className="flex flex-col justify-around h-full">
+              {[...Array(8)].map((_, i) => (
+                <div key={`sprocket-l-${i}`} className="w-2.5 h-4 bg-black/90 rounded-xs border border-white/10" />
+              ))}
+            </div>
+            <div className="flex flex-col justify-around h-full">
+              {[...Array(8)].map((_, i) => (
+                <div key={`sprocket-r-${i}`} className="w-2.5 h-4 bg-black/90 rounded-xs border border-white/10" />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Top Official POSE. Logo (if selected) */}
+        {showLogo && logoPosition === 'top' && (
+          <div 
+            style={{ color: theme.textColor || '#141413' }}
+            className="relative z-10 w-full flex flex-col items-center justify-center pt-2.5 pb-1 text-center select-none"
+          >
+            <div className="flex items-center gap-1.5">
+              <span 
+                style={{ 
+                  backgroundColor: theme.textColor || '#141413', 
+                  color: theme.bgColor || '#FAF9F6' 
+                }}
+                className="w-4 h-4 rounded-full flex items-center justify-center font-serif font-black text-[9px] shadow-2xs leading-none"
+              >
+                P.
+              </span>
+              <span className="font-serif font-black tracking-widest text-xs uppercase">
+                POSE.
+              </span>
+            </div>
+            {userDate && showDate && (
+              <div 
+                style={{ color: theme.accentColor || theme.textColor || '#8E877B' }}
+                className={`text-[9px] tracking-wider mt-0.5 ${
+                  theme.fontStyle === 'mono' ? 'font-mono' : 'font-sans'
+                }`}
+              >
+                {userDate}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Photo Slots Layer (Positioned directly over frame canvas) */}
+        <div className="absolute inset-0 z-10 pointer-events-none">
+          {effectiveSlots.map((slot, index) => {
+            if (slot.deleted) return null;
+            const photo = photos[index];
+            const isSelected = selectedSlotIndex === index;
+            const hasSlotOverride = Boolean(slotOverrides && slotOverrides[index]);
+            
+            const activePreset = PRESETS.find((p) => p.id === (photo?.presetId || 'original'));
+            const fx = activePreset?.effects;
+            const intensity = (photo?.adjustments?.filterIntensity ?? 100) / 100;
+            const isPixelated = Boolean(!isComparingOriginal && fx?.lowRes && intensity > 0.2);
+
+            const cssFilter = isComparingOriginal 
+              ? 'none' 
+              : buildCssFilter(photo?.adjustments, photo?.presetId);
+
+            const panX = photo?.adjustments?.panX || 0;
+            const panY = photo?.adjustments?.panY || 0;
+            const zoom = photo?.adjustments?.zoom || 1;
+            const crop = photo?.adjustments?.crop;
+            const cropCacheKey = crop && photo?.url
+              ? `${photo.url}_${crop.x.toFixed(4)}_${crop.y.toFixed(4)}_${crop.width.toFixed(4)}_${crop.height.toFixed(4)}`
+              : null;
+            const baseDisplayUrl = (cropCacheKey && croppedPreviews[photo?.id]?.key === cropCacheKey)
+              ? croppedPreviews[photo.id].url
+              : photo?.url;
+            const displayUrl = (isPixelated && pixelatedPreviews[photo?.id]?.url)
+              ? pixelatedPreviews[photo.id].url
+              : baseDisplayUrl;
+
+            const baseR = theme.borderRadius !== undefined ? Number(theme.borderRadius) : 6;
+            const scaledRadius = baseR === 0 ? 0 : (baseR / 360) * containerWidth;
+
+            return (
+              <div
+                key={`slot-${index}`}
+                data-slot-index={index}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onSelectSlot(index);
+                }}
+                onTouchStart={(e) => handleSlotTouchStart(e, index)}
+                onTouchMove={(e) => handleSlotTouchMove(e, index)}
+                onTouchEnd={handleSlotTouchEnd}
+                onTouchCancel={handleSlotTouchEnd}
+                onMouseDown={(e) => handleSlotMouseDown(e, index)}
+                onDragOver={(e) => handleSlotDragOver(e, index)}
+                onDragLeave={(e) => handleSlotDragLeave(e, index)}
+                onDrop={(e) => handleSlotDrop(e, index)}
+                style={{
+                  left: `${slot.x * 100}%`,
+                  top: `${slot.y * 100}%`,
+                  width: `${slot.w * 100}%`,
+                  height: `${slot.h * 100}%`,
+                  borderRadius: `${scaledRadius}px`,
+                  backgroundColor: theme.frameColor || '#FFFFFF',
+                  borderColor: dragOverSlot === index
+                    ? '#10B981'
+                    : isSelected 
+                    ? (interactionMode === 'frame' ? '#2563EB' : '#141413')
+                    : theme.innerBorder 
+                      ? (theme.innerBorderColor || 'rgba(0,0,0,0.06)') 
+                      : 'transparent',
+                  borderWidth: isSelected || dragOverSlot === index ? '2px' : `${theme.borderWidth || 1}px`,
+                  borderStyle: dragOverSlot === index || (isSelected && interactionMode === 'frame') ? 'dashed' : 'solid',
+                }}
+                className={`absolute overflow-hidden cursor-move transition-shadow shadow-subtle group touch-none select-none pointer-events-auto ${
+                  dragOverSlot === index
+                    ? 'ring-2 ring-emerald-500/60 ring-offset-1 z-30'
+                    : isSelected
+                    ? (interactionMode === 'frame'
+                        ? 'ring-2 ring-blue-500/40 ring-offset-1 z-20'
+                        : 'ring-2 ring-studio-900/40 ring-offset-1 z-20')
+                    : 'hover:opacity-95'
+                }`}
+              >
+                {photo && photo.url ? (
+                  <div className="relative w-full h-full overflow-hidden pointer-events-none flex items-center justify-center">
+                    {/* Positioned Wrapper: translates 1:1 with slot percentages */}
+                    <div
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        width: '100%',
+                        height: '100%',
+                        transform: `translate(${panX}%, ${panY}%)`,
+                        transition: isDraggingNow && gestureRef.current.activeSlot === index 
+                          ? 'none' 
+                          : 'transform 100ms ease-out',
+                      }}
+                      className="flex items-center justify-center pointer-events-none"
+                    >
+                      {(() => {
+                        const isContain = photo.adjustments?.fit === 'contain';
+                        const slotPixelW = slot.w * containerWidth;
+                        const slotPixelH = slot.h * containerHeight;
+                        const slotAspect = slotPixelW / Math.max(1, slotPixelH);
+                        const dims = photoDimensions[displayUrl];
+                        const imgAspect = dims ? dims.w / Math.max(1, dims.h) : null;
+
+                        let sizeStyle;
+                        if (isContain) {
+                          sizeStyle = {
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'contain',
+                          };
+                        } else if (imgAspect) {
+                          // Size by cover-fit WITHOUT pre-clipping overflowing edges, so panning reveals the real unclipped photo
+                          sizeStyle = imgAspect > slotAspect
+                            ? { height: '100%', width: 'auto', maxWidth: 'none', maxHeight: 'none', flexShrink: 0 }
+                            : { width: '100%', height: 'auto', maxWidth: 'none', maxHeight: 'none', flexShrink: 0 };
+                        } else {
+                          sizeStyle = {
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'cover',
+                          };
+                        }
+
+                        const baseImgStyle = {
+                          filter: cssFilter,
+                          transformOrigin: 'center center',
+                          ...sizeStyle,
+                          imageRendering: isPixelated ? 'pixelated' : 'auto',
+                          transform: `
+                            scale(${zoom})
+                            rotate(${photo.adjustments?.rotate || 0}deg)
+                            scaleX(${photo.adjustments?.flipH ? -1 : 1})
+                            scaleY(${photo.adjustments?.flipV ? -1 : 1})
+                          `,
+                        };
+
+                        return (
+                          <>
+                            <img
+                              src={displayUrl}
+                              alt={`Slot ${index + 1}`}
+                              draggable={false}
+                              onLoad={(e) => {
+                                const w = e.currentTarget.naturalWidth;
+                                const h = e.currentTarget.naturalHeight;
+                                if (w > 0 && h > 0) {
+                                  setPhotoDimensions((prev) => {
+                                    if (prev[displayUrl]?.w === w && prev[displayUrl]?.h === h) return prev;
+                                    return { ...prev, [displayUrl]: { w, h } };
+                                  });
+                                }
+                              }}
+                              style={baseImgStyle}
+                              className="select-none pointer-events-none"
+                            />
+
+                            {/* Chromatic Aberration (RGB Prism Fringing / VHS) */}
+                            {!isComparingOriginal && fx?.chromaticAberration && intensity > 0 && (() => {
+                              const shiftPx = Math.max(2, Math.round((fx.chromaticAberration.offset || 4) * (containerWidth / 360)));
+                              const baseTransform = `scale(${zoom * 1.02}) rotate(${photo.adjustments?.rotate || 0}deg) scaleX(${photo.adjustments?.flipH ? -1 : 1}) scaleY(${photo.adjustments?.flipV ? -1 : 1})`;
+                              return (
+                                <>
+                                  <img
+                                    src={displayUrl}
+                                    alt=""
+                                    aria-hidden="true"
+                                    draggable={false}
+                                    style={{
+                                      ...baseImgStyle,
+                                      position: 'absolute',
+                                      transform: `translate(${-shiftPx}px, 0px) ${baseTransform}`,
+                                      filter: `${cssFilter} sepia(100%) saturate(400%) hue-rotate(-50deg)`,
+                                      mixBlendMode: 'screen',
+                                      opacity: 0.34 * intensity,
+                                    }}
+                                    className="select-none pointer-events-none"
+                                  />
+                                  <img
+                                    src={displayUrl}
+                                    alt=""
+                                    aria-hidden="true"
+                                    draggable={false}
+                                    style={{
+                                      ...baseImgStyle,
+                                      position: 'absolute',
+                                      transform: `translate(${shiftPx}px, 0px) ${baseTransform}`,
+                                      filter: `${cssFilter} sepia(100%) saturate(400%) hue-rotate(155deg)`,
+                                      mixBlendMode: 'screen',
+                                      opacity: 0.34 * intensity,
+                                    }}
+                                    className="select-none pointer-events-none"
+                                  />
+                                </>
+                              );
+                            })()}
+
+                            {/* Motion Blur / Light Trails Live Ghosts */}
+                            {!isComparingOriginal && (fx?.motionBlur || fx?.lightTrails) && intensity > 0 && [1, 2, 3].map((step) => {
+                              const dist = fx.motionBlur ? (fx.motionBlur.distance || 14) * 0.45 : 10;
+                              const strength = fx.motionBlur ? fx.motionBlur.strength : fx.lightTrails.strength;
+                              const tx = Math.round((dist * step) / 3);
+                              const ty = Math.round((dist * 0.25 * step) / 3);
+                              return (
+                                <img
+                                  key={`trail-${step}`}
+                                  src={displayUrl}
+                                  alt=""
+                                  aria-hidden="true"
+                                  draggable={false}
+                                  style={{
+                                    ...baseImgStyle,
+                                    position: 'absolute',
+                                    mixBlendMode: fx.lightTrails ? 'screen' : 'normal',
+                                    opacity: (strength / 3) * 0.65 * intensity,
+                                    transform: `translate(${tx}px, ${ty}px) scale(${zoom * 1.04}) rotate(${photo.adjustments?.rotate || 0}deg) scaleX(${photo.adjustments?.flipH ? -1 : 1}) scaleY(${photo.adjustments?.flipV ? -1 : 1})`,
+                                  }}
+                                  className="select-none pointer-events-none"
+                                />
+                              );
+                            })}
+
+                            {/* Double Exposure Live Ghost Layer */}
+                            {!isComparingOriginal && fx?.doubleExposure && intensity > 0 && (
+                              <img
+                                src={displayUrl}
+                                alt=""
+                                aria-hidden="true"
+                                draggable={false}
+                                style={{
+                                  ...baseImgStyle,
+                                  position: 'absolute',
+                                  mixBlendMode: 'screen',
+                                  opacity: (fx.doubleExposure.opacity || 0.48) * intensity,
+                                  transform: `
+                                    translate(${(fx.doubleExposure.offsetX || 0.07) * 50}%, ${(fx.doubleExposure.offsetY || -0.04) * 50}%)
+                                    scale(${zoom * 1.14})
+                                    rotate(${photo.adjustments?.rotate || 0}deg)
+                                    scaleX(${photo.adjustments?.flipH ? -1 : 1})
+                                    scaleY(${photo.adjustments?.flipV ? -1 : 1})
+                                  `,
+                                }}
+                                className="select-none pointer-events-none"
+                              />
+                            )}
+
+                            {/* Soft Focus / Bloom Diffusion Live Layer */}
+                            {!isComparingOriginal && (fx?.softFocus || fx?.bloom) && intensity > 0 && (
+                              <img
+                                src={displayUrl}
+                                alt=""
+                                aria-hidden="true"
+                                draggable={false}
+                                style={{
+                                  ...baseImgStyle,
+                                  position: 'absolute',
+                                  filter: `${cssFilter} ${fx.bloom ? 'brightness(125%) contrast(135%) ' : ''}blur(${fx.bloom ? Math.max(4, Math.round((fx.bloom.radius || 12) * 0.5)) : 5}px)`,
+                                  mixBlendMode: fx.bloom ? 'screen' : 'lighten',
+                                  opacity: Math.min(0.75, ((fx.bloom?.strength || 0) * 0.55 + (fx.softFocus?.amount || 0) * 0.65) * intensity),
+                                }}
+                                className="select-none pointer-events-none"
+                              />
+                            )}
+                          </>
+                        );
+                      })()}
+                    </div>
+
+                    {/* Slot selection badge */}
+                    <span className={`absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded text-[9px] font-mono tracking-wider transition-opacity ${
+                      isSelected 
+                        ? 'bg-studio-900 text-white font-bold opacity-100' 
+                        : 'bg-black/40 text-white/90 opacity-0 group-hover:opacity-100'
+                    }`}>
+                      #{index + 1}
+                    </span>
+
+                    {/* Temperature tint overlay */}
+                    {!isComparingOriginal && photo.adjustments?.temperature && (
+                      <div
+                        style={{
+                          backgroundColor: photo.adjustments.temperature > 0 
+                            ? `rgba(255, 170, 70, ${(photo.adjustments.temperature / 100) * 0.25})`
+                            : `rgba(100, 180, 255, ${(-photo.adjustments.temperature / 100) * 0.25})`
+                        }}
+                        className="absolute inset-0 pointer-events-none"
+                      />
+                    )}
+
+                    {/* Vignette overlay */}
+                    {!isComparingOriginal && (photo.adjustments?.vignette > 0) && (
+                      <div
+                        style={{
+                          backgroundImage: `radial-gradient(circle, transparent 40%, rgba(0,0,0,${(photo.adjustments.vignette / 100) * 0.7}) 100%)`
+                        }}
+                        className="absolute inset-0 pointer-events-none"
+                      />
+                    )}
+
+                    {/* Preset Optical & Analog Effects Live Overlays */}
+                    {!isComparingOriginal && (() => {
+                      if (!fx || intensity <= 0) return null;
+
+                      return (
+                        <>
+                          {fx.blackLift > 0 && (
+                            <div
+                              style={{
+                                backgroundColor: fx.shadowTint
+                                  ? `rgb(${fx.shadowTint[0]}, ${fx.shadowTint[1]}, ${fx.shadowTint[2]})`
+                                  : `rgb(${Math.round(fx.blackLift)}, ${Math.round(fx.blackLift)}, ${Math.round(fx.blackLift)})`,
+                                mixBlendMode: 'lighten',
+                                opacity: Math.min(0.45, (fx.blackLift / 60) * intensity),
+                              }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
+                          {fx.dustScratches && (
+                            <div
+                              style={{
+                                opacity: Math.min(0.5, (fx.dustScratches.density || 0.5) * 0.45 * intensity),
+                                mixBlendMode: 'screen',
+                                backgroundImage:
+                                  'radial-gradient(circle at 22% 35%, rgba(255,250,240,0.85) 0.7px, transparent 1.2px), radial-gradient(circle at 74% 68%, rgba(255,250,240,0.75) 0.8px, transparent 1.3px), linear-gradient(95deg, transparent 49.6%, rgba(255,250,240,0.35) 50%, transparent 50.4%)',
+                                backgroundSize: '85px 85px, 110px 110px, 140px 100%',
+                              }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
+                          {activePreset.tint && (
+                            <div
+                              style={{ backgroundColor: activePreset.tint, opacity: intensity }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
+                          {fx.flashFalloff && (
+                            <div
+                              style={{
+                                opacity: intensity,
+                                backgroundImage: `radial-gradient(circle at 50% 45%, rgba(255,255,255,${0.14 * fx.flashFalloff.strength}) 0%, transparent 55%, rgba(0,0,0,${0.55 * fx.flashFalloff.strength}) 100%)`
+                              }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
+                          {fx.lightLeak && (
+                            <div
+                              style={{
+                                opacity: (fx.lightLeak.opacity || 0.6) * intensity,
+                                mixBlendMode: 'screen',
+                                backgroundImage: fx.lightLeak.position === 'left'
+                                  ? 'radial-gradient(circle at 5% 40%, rgba(255,110,40,0.95) 0%, rgba(255,65,95,0.5) 45%, transparent 75%)'
+                                  : fx.lightLeak.position === 'top'
+                                  ? 'radial-gradient(circle at 50% 5%, rgba(255,150,80,0.85) 0%, rgba(255,95,145,0.4) 45%, transparent 75%)'
+                                  : 'radial-gradient(circle at 95% 40%, rgba(255,110,40,0.95) 0%, rgba(255,65,95,0.5) 45%, transparent 75%)'
+                              }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
+                          {fx.filmBurn && (
+                            <>
+                              <div
+                                style={{
+                                  opacity: (fx.filmBurn.opacity || 0.8) * 0.42 * intensity,
+                                  backgroundImage:
+                                    'linear-gradient(108deg, rgba(255,130,35,0.92) 0%, rgba(235,65,20,0.55) 22%, rgba(180,25,10,0.12) 44%, transparent 62%)',
+                                }}
+                                className="absolute inset-0 pointer-events-none"
+                              />
+                              <div
+                                style={{
+                                  opacity: (fx.filmBurn.opacity || 0.8) * 0.85 * intensity,
+                                  mixBlendMode: 'screen',
+                                  backgroundImage:
+                                    'radial-gradient(circle at 2% 32%, rgba(255,230,145,0.95) 0%, rgba(255,115,30,0.8) 24%, rgba(210,35,15,0.25) 50%, transparent 72%), radial-gradient(circle at 5% 78%, rgba(255,190,90,0.85) 0%, rgba(240,60,20,0.4) 30%, transparent 60%)',
+                                }}
+                                className="absolute inset-0 pointer-events-none"
+                              />
+                            </>
+                          )}
+                          {fx.fisheye && (
+                            <div
+                              style={{
+                                opacity: intensity,
+                                backgroundImage: 'radial-gradient(circle, transparent 58%, rgba(0,0,0,0.45) 85%, rgba(0,0,0,0.9) 100%)'
+                              }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
+                          {fx.halation && (
+                            <div
+                              style={{
+                                opacity: (fx.halation.strength || 0.5) * 0.35 * intensity,
+                                mixBlendMode: 'screen',
+                                backgroundImage: `radial-gradient(circle at 50% 35%, ${fx.halation.color || 'rgba(255,72,36,0.6)'} 0%, transparent 75%)`
+                              }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
+                          {fx.dateStamp && (
+                            <span
+                              style={{
+                                opacity: 0.9 * intensity,
+                                textShadow: '0 0 6px rgba(255, 85, 0, 0.9)',
+                              }}
+                              className="absolute bottom-1.5 right-2 font-mono font-bold text-[10px] sm:text-xs text-[#FF8A24] tracking-wider pointer-events-none select-none"
+                            >
+                              {`'${String(new Date().getFullYear()).slice(-2)} ${String(new Date().getMonth() + 1).padStart(2, '0')} ${String(new Date().getDate()).padStart(2, '0')}`}
+                            </span>
+                          )}
+                        </>
+                      );
+                    })()}
+
+                    {/* Active slot framing & touch pan/zoom guide overlay */}
+                    {isSelected && interactionMode === 'photo' && (
+                      <div className="absolute inset-0 pointer-events-none flex items-end justify-between p-1 bg-studio-900/5 transition-opacity">
+                        <div data-frame-control="true" className="pointer-events-auto flex flex-wrap items-center gap-0.5 max-w-full bg-white/95 backdrop-blur-md rounded-lg p-0.5 shadow-md text-studio-900 text-[10px]">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSlotZoom(index, 0.2);
+                            }}
+                            className="p-1.5 sm:p-1 hover:bg-studio-200 rounded transition-colors touch-manipulation"
+                            title="Zoom In"
+                          >
+                            <ZoomIn className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleSlotZoom(index, -0.2);
+                            }}
+                            className="p-1.5 sm:p-1 hover:bg-studio-200 rounded transition-colors touch-manipulation"
+                            title="Zoom Out"
+                          >
+                            <ZoomOut className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                          </button>
+                          
+                          {/* Open Photo Crop Tool */}
+                          {onOpenCropModal && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenCropModal(index);
+                              }}
+                              className={`p-1.5 sm:p-1 rounded transition-colors touch-manipulation ${
+                                photo.adjustments?.crop
+                                  ? 'bg-studio-900 text-white font-bold'
+                                  : 'hover:bg-studio-200 text-studio-700'
+                              }`}
+                              title="Crop Photo"
+                            >
+                              <Crop className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                            </button>
+                          )}
+
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleResetSlotPan(index);
+                            }}
+                            className="p-1.5 sm:p-1 hover:bg-studio-200 rounded transition-colors touch-manipulation"
+                            title="Reset Pan & Zoom"
+                          >
+                            <Maximize2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                          </button>
+
+                          {onCopySlot && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onCopySlot('photo', index);
+                              }}
+                              className="p-1.5 sm:p-1 hover:bg-studio-200 rounded transition-colors touch-manipulation"
+                              title="Copy Photo (Ctrl+C)"
+                            >
+                              <Copy className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                            </button>
+                          )}
+
+                          {hasCopiedPhoto && onPasteToSlot && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onPasteToSlot(index);
+                              }}
+                              className="p-1.5 sm:p-1 hover:bg-emerald-50 text-emerald-600 rounded transition-colors touch-manipulation"
+                              title="Paste Copied Photo Here (Ctrl+V)"
+                            >
+                              <ClipboardPaste className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                            </button>
+                          )}
+                          
+                          {/* Remove Photo from this slot */}
+                          <div className="w-[1px] h-3 bg-studio-200 mx-0.5" />
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (onRemovePhotoFromSlot) {
+                                onRemovePhotoFromSlot(index);
+                              }
+                            }}
+                            className="p-1.5 sm:p-1 hover:bg-red-50 text-red-500 hover:text-red-600 rounded transition-colors touch-manipulation"
+                            title="Remove Photo"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                          </button>
+                        </div>
+                        <span className="text-[9px] font-mono bg-black/60 text-white px-1.5 py-0.5 rounded shadow-2xs hidden sm:inline">
+                          Drag / Pinch
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  // Empty slot prompt
+                  <div 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onSelectSlot(index);
+                      if (interactionMode !== 'frame') {
+                        onTriggerUploadOrCamera(index);
+                      }
+                    }}
+                    className="w-full h-full flex flex-col items-center justify-center gap-1 bg-studio-100/50 hover:bg-studio-200/50 text-studio-400 hover:text-studio-700 transition-colors pointer-events-auto"
+                  >
+                    <Plus className="w-5 h-5 stroke-[2]" />
+                    <span className="text-[10px] font-medium tracking-tight">
+                      {dragOverSlot === index ? 'Drop photo here' : `Add Photo ${index + 1}`}
+                    </span>
+                    {hasCopiedPhoto && onPasteToSlot && (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onPasteToSlot(index);
+                        }}
+                        className="mt-1 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-mono font-semibold shadow-xs flex items-center gap-1 hover:bg-emerald-700 active:scale-95 transition-all touch-manipulation"
+                        title="Paste Copied Photo (Ctrl+V)"
+                      >
+                        <ClipboardPaste className="w-2.5 h-2.5" />
+                        <span>Paste</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {/* Frame Mode Controls: 8-way Resize, Reset, & Delete Frame (works on both filled and empty frames) */}
+                {isSelected && interactionMode === 'frame' && (
+                  <div className="absolute inset-0 pointer-events-none bg-blue-500/10 z-20">
+                    {/* Edge Resize Strips */}
+                    <div
+                      data-frame-control="true"
+                      onPointerDown={(e) => startFrameResize(e, index, slot, 'n')}
+                      className="pointer-events-auto absolute top-0 left-4 right-4 h-3 cursor-ns-resize touch-none"
+                      title="Drag top edge to resize"
+                    />
+                    <div
+                      data-frame-control="true"
+                      onPointerDown={(e) => startFrameResize(e, index, slot, 's')}
+                      className="pointer-events-auto absolute bottom-0 left-4 right-4 h-3 cursor-ns-resize touch-none"
+                      title="Drag bottom edge to resize"
+                    />
+                    <div
+                      data-frame-control="true"
+                      onPointerDown={(e) => startFrameResize(e, index, slot, 'w')}
+                      className="pointer-events-auto absolute left-0 top-4 bottom-4 w-3 cursor-ew-resize touch-none"
+                      title="Drag left edge to resize"
+                    />
+                    <div
+                      data-frame-control="true"
+                      onPointerDown={(e) => startFrameResize(e, index, slot, 'e')}
+                      className="pointer-events-auto absolute right-0 top-4 bottom-4 w-3 cursor-ew-resize touch-none"
+                      title="Drag right edge to resize"
+                    />
+
+                    {/* 4 Corner Resize Handles */}
+                    <div
+                      data-frame-control="true"
+                      onPointerDown={(e) => startFrameResize(e, index, slot, 'nw')}
+                      className="pointer-events-auto absolute top-0.5 left-0.5 w-5 h-5 sm:w-3.5 sm:h-3.5 rounded-full bg-blue-600 border-2 border-white shadow-md cursor-nwse-resize touch-none"
+                      title="Resize top-left"
+                    />
+                    <div
+                      data-frame-control="true"
+                      onPointerDown={(e) => startFrameResize(e, index, slot, 'ne')}
+                      className="pointer-events-auto absolute top-0.5 right-0.5 w-5 h-5 sm:w-3.5 sm:h-3.5 rounded-full bg-blue-600 border-2 border-white shadow-md cursor-nesw-resize touch-none"
+                      title="Resize top-right"
+                    />
+                    <div
+                      data-frame-control="true"
+                      onPointerDown={(e) => startFrameResize(e, index, slot, 'sw')}
+                      className="pointer-events-auto absolute bottom-0.5 left-0.5 w-5 h-5 sm:w-3.5 sm:h-3.5 rounded-full bg-blue-600 border-2 border-white shadow-md cursor-nesw-resize touch-none"
+                      title="Resize bottom-left"
+                    />
+                    <div
+                      data-frame-control="true"
+                      onPointerDown={(e) => startFrameResize(e, index, slot, 'se')}
+                      className="pointer-events-auto absolute bottom-0.5 right-0.5 w-5 h-5 sm:w-3.5 sm:h-3.5 rounded-full bg-blue-600 border-2 border-white shadow-md cursor-nwse-resize touch-none"
+                      title="Resize bottom-right"
+                    />
+
+                    {/* Centered Frame Action Pill */}
+                    <div
+                      data-frame-control="true"
+                      className="pointer-events-auto absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-blue-600 text-white rounded-lg px-1.5 py-0.5 shadow-md text-[10px] font-mono whitespace-nowrap"
+                    >
+                      <Move className="w-3 h-3" />
+                      <span>#{index + 1}</span>
+                      {onCopySlot && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onCopySlot('frame', index);
+                          }}
+                          className="ml-0.5 p-1 sm:p-0.5 rounded bg-white/20 hover:bg-white/30 touch-manipulation"
+                          title="Copy Frame (Ctrl+C)"
+                        >
+                          <Copy className="w-2.5 h-2.5" />
+                        </button>
+                      )}
+                      {hasSlotOverride && onResetSlotOverride && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onResetSlotOverride(index);
+                          }}
+                          className="ml-0.5 p-1 sm:p-0.5 rounded bg-white/20 hover:bg-white/30 touch-manipulation"
+                          title="Reset Frame Position & Size"
+                        >
+                          <RefreshCw className="w-2.5 h-2.5" />
+                        </button>
+                      )}
+                      {onDeleteFrame && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteFrame(index);
+                          }}
+                          className="ml-0.5 p-1 sm:p-0.5 rounded bg-red-500/80 hover:bg-red-600 text-white touch-manipulation"
+                          title="Delete Frame from Layout"
+                        >
+                          <Trash2 className="w-2.5 h-2.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {dragOverSlot === index && photo && photo.url && (
+                  <div className="absolute inset-0 pointer-events-none bg-emerald-500/20 backdrop-blur-[1px] flex items-center justify-center z-30">
+                    <span className="px-2 py-1 rounded-md bg-emerald-600 text-white text-[10px] font-semibold shadow">
+                      Drop to replace #{index + 1}
+                    </span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+
+          {/* Overlapping Frame Designs Layer (Visually overlays slot borders!) */}
+          {theme.overlayType && (
+            <div className="absolute inset-0 pointer-events-none z-25 overflow-visible">
+              {effectiveSlots.map((slot, sIdx) => {
+                if (slot.deleted) return null;
+                const leftPct = slot.x * 100;
+                const topPct = slot.y * 100;
+                const widthPct = slot.w * 100;
+                const heightPct = slot.h * 100;
+
+                if (theme.overlayType === 'washi_tape') {
+                  return (
+                    <React.Fragment key={`ov-${sIdx}`}>
+                      {/* Top-Left Washi Tape */}
+                      <div
+                        style={{
+                          left: `calc(${leftPct}% - 14px)`,
+                          top: `calc(${topPct}% - 6px)`,
+                          backgroundColor: sIdx % 2 === 0 ? 'rgba(255, 225, 175, 0.88)' : 'rgba(215, 235, 255, 0.88)',
+                        }}
+                        className="absolute w-12 sm:w-16 h-4 sm:h-5 -rotate-[22deg] shadow-xs backdrop-blur-2xs border-y border-black/5"
+                      />
+                      {/* Bottom-Right Washi Tape */}
+                      <div
+                        style={{
+                          left: `calc(${leftPct + widthPct}% - 34px)`,
+                          top: `calc(${topPct + heightPct}% - 10px)`,
+                          backgroundColor: sIdx % 2 === 0 ? 'rgba(255, 210, 225, 0.88)' : 'rgba(220, 255, 220, 0.88)',
+                        }}
+                        className="absolute w-12 sm:w-16 h-4 sm:h-5 -rotate-[15deg] shadow-xs backdrop-blur-2xs border-y border-black/5"
+                      />
+                    </React.Fragment>
+                  );
+                }
+
+                if (theme.overlayType === 'peeking_bear') {
+                  return (
+                    <React.Fragment key={`ov-${sIdx}`}>
+                      {/* Left Ear */}
+                      <div
+                        style={{
+                          left: `calc(${leftPct + widthPct * 0.22}% - 12px)`,
+                          top: `calc(${topPct}% - 12px)`,
+                        }}
+                        className="absolute w-6 h-6 rounded-full bg-[#EAD5B8] border border-[#D5BEA0] flex items-center justify-center shadow-xs"
+                      >
+                        <div className="w-3.5 h-3.5 rounded-full bg-[#FFAAA6]" />
+                      </div>
+                      {/* Right Ear */}
+                      <div
+                        style={{
+                          left: `calc(${leftPct + widthPct * 0.78}% - 12px)`,
+                          top: `calc(${topPct}% - 12px)`,
+                        }}
+                        className="absolute w-6 h-6 rounded-full bg-[#EAD5B8] border border-[#D5BEA0] flex items-center justify-center shadow-xs"
+                      >
+                        <div className="w-3.5 h-3.5 rounded-full bg-[#FFAAA6]" />
+                      </div>
+                      {/* Paws Resting on Top Border */}
+                      <div
+                        style={{
+                          left: `calc(${leftPct + widthPct * 0.35}% - 8px)`,
+                          top: `calc(${topPct}% - 4px)`,
+                        }}
+                        className="absolute w-5 h-4 rounded-b-xl bg-[#EAD5B8] border-b border-x border-[#D5BEA0] shadow-2xs"
+                      />
+                      <div
+                        style={{
+                          left: `calc(${leftPct + widthPct * 0.65}% - 8px)`,
+                          top: `calc(${topPct}% - 4px)`,
+                        }}
+                        className="absolute w-5 h-4 rounded-b-xl bg-[#EAD5B8] border-b border-x border-[#D5BEA0] shadow-2xs"
+                      />
+                    </React.Fragment>
+                  );
+                }
+
+                if (theme.overlayType === 'sparkle_stars') {
+                  return (
+                    <React.Fragment key={`ov-${sIdx}`}>
+                      {/* Top-Right 4-Point Star */}
+                      <svg
+                        style={{
+                          left: `calc(${leftPct + widthPct}% - 12px)`,
+                          top: `calc(${topPct}% - 12px)`,
+                        }}
+                        className="absolute w-7 h-7 text-[#FFD700] drop-shadow-md animate-pulse"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
+                      </svg>
+                      {/* Bottom-Left 4-Point Star */}
+                      <svg
+                        style={{
+                          left: `calc(${leftPct}% - 10px)`,
+                          top: `calc(${topPct + heightPct}% - 10px)`,
+                        }}
+                        className="absolute w-5 h-5 text-[#8CE8FF] drop-shadow-md"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path d="M12 0L14.5 9.5L24 12L14.5 14.5L12 24L9.5 14.5L0 12L9.5 9.5L12 0Z" />
+                      </svg>
+                    </React.Fragment>
+                  );
+                }
+
+                if (theme.overlayType === 'doodle_hearts') {
+                  return (
+                    <React.Fragment key={`ov-${sIdx}`}>
+                      <span
+                        style={{
+                          left: `calc(${leftPct + widthPct}% - 14px)`,
+                          top: `calc(${topPct}% - 14px)`,
+                        }}
+                        className="absolute text-base sm:text-lg select-none drop-shadow-xs rotate-12"
+                      >
+                        💖
+                      </span>
+                      <span
+                        style={{
+                          left: `calc(${leftPct}% - 8px)`,
+                          top: `calc(${topPct + heightPct}% - 10px)`,
+                        }}
+                        className="absolute text-xs sm:text-sm select-none drop-shadow-xs -rotate-12"
+                      >
+                        ✨
+                      </span>
+                    </React.Fragment>
+                  );
+                }
+
+                if (theme.overlayType === 'pushpins') {
+                  return (
+                    <div
+                      key={`ov-${sIdx}`}
+                      style={{
+                        left: `calc(${leftPct + widthPct / 2}% - 7px)`,
+                        top: `calc(${topPct}% - 8px)`,
+                      }}
+                      className="absolute w-3.5 h-3.5 rounded-full bg-red-600 border border-red-800 shadow-md flex items-center justify-center"
+                    >
+                      <div className="w-1.5 h-1.5 rounded-full bg-white/70" />
+                    </div>
+                  );
+                }
+
+                if (theme.overlayType === 'photo_corners') {
+                  const cornerSize = Math.max(10, Math.round(containerWidth * 0.042));
+                  return (
+                    <React.Fragment key={`ov-${sIdx}`}>
+                      <div
+                        style={{
+                          left: `${leftPct}%`,
+                          top: `${topPct}%`,
+                          width: `${cornerSize}px`,
+                          height: `${cornerSize}px`,
+                          backgroundColor: '#1E1A16',
+                          clipPath: 'polygon(0 0, 100% 0, 0 100%)',
+                        }}
+                        className="absolute shadow-xs"
+                      />
+                      <div
+                        style={{
+                          left: `calc(${leftPct + widthPct}% - ${cornerSize}px)`,
+                          top: `${topPct}%`,
+                          width: `${cornerSize}px`,
+                          height: `${cornerSize}px`,
+                          backgroundColor: '#1E1A16',
+                          clipPath: 'polygon(0 0, 100% 0, 100% 100%)',
+                        }}
+                        className="absolute shadow-xs"
+                      />
+                      <div
+                        style={{
+                          left: `${leftPct}%`,
+                          top: `calc(${topPct + heightPct}% - ${cornerSize}px)`,
+                          width: `${cornerSize}px`,
+                          height: `${cornerSize}px`,
+                          backgroundColor: '#1E1A16',
+                          clipPath: 'polygon(0 0, 0 100%, 100% 100%)',
+                        }}
+                        className="absolute shadow-xs"
+                      />
+                      <div
+                        style={{
+                          left: `calc(${leftPct + widthPct}% - ${cornerSize}px)`,
+                          top: `calc(${topPct + heightPct}% - ${cornerSize}px)`,
+                          width: `${cornerSize}px`,
+                          height: `${cornerSize}px`,
+                          backgroundColor: '#1E1A16',
+                          clipPath: 'polygon(100% 0, 0 100%, 100% 100%)',
+                        }}
+                        className="absolute shadow-xs"
+                      />
+                    </React.Fragment>
+                  );
+                }
+
+                if (theme.overlayType === 'masking_tape') {
+                  return (
+                    <div
+                      key={`ov-${sIdx}`}
+                      style={{
+                        left: `${leftPct + widthPct * 0.5}%`,
+                        top: `${topPct}%`,
+                        width: `${Math.max(36, Math.round(containerWidth * 0.16))}px`,
+                        height: `${Math.max(12, Math.round(containerWidth * 0.045))}px`,
+                        backgroundColor: 'rgba(235, 219, 185, 0.88)',
+                        transform: `translate(-50%, -50%) rotate(${sIdx % 2 === 0 ? -3 : 3}deg)`,
+                      }}
+                      className="absolute border-x border-black/10 shadow-xs"
+                    />
+                  );
+                }
+
+                if (theme.overlayType === 'wax_seal') {
+                  const sealSize = Math.max(20, Math.round(containerWidth * 0.075));
+                  return (
+                    <div
+                      key={`ov-${sIdx}`}
+                      style={{
+                        left: `${leftPct + widthPct}%`,
+                        top: `${topPct + heightPct}%`,
+                        width: `${sealSize}px`,
+                        height: `${sealSize}px`,
+                        transform: 'translate(-55%, -55%)',
+                        backgroundColor: '#7F1D1D',
+                      }}
+                      className="absolute rounded-full border-2 border-[#B91C1C] shadow-md flex items-center justify-center"
+                    >
+                      <div className="w-[62%] h-[62%] rounded-full border border-[#FCA5A5]/40 flex items-center justify-center font-serif font-bold text-[8px] text-[#FECACA]">
+                        P.
+                      </div>
+                    </div>
+                  );
+                }
+
+                if (theme.overlayType === 'film_sprockets') {
+                  const railW = Math.max(8, Math.round(containerWidth * 0.032));
+                  return (
+                    <React.Fragment key={`ov-${sIdx}`}>
+                      <div
+                        style={{
+                          left: `${leftPct}%`,
+                          top: `${topPct}%`,
+                          width: `${railW}px`,
+                          height: `${heightPct}%`,
+                          backgroundColor: 'rgba(18, 16, 14, 0.88)',
+                        }}
+                        className="absolute flex flex-col justify-around items-center py-1"
+                      >
+                        {[...Array(4)].map((_, k) => (
+                          <div key={k} className="w-[55%] h-[10%] bg-[#F5F2EB]/90 rounded-[1px]" />
+                        ))}
+                      </div>
+                      <div
+                        style={{
+                          left: `calc(${leftPct + widthPct}% - ${railW}px)`,
+                          top: `${topPct}%`,
+                          width: `${railW}px`,
+                          height: `${heightPct}%`,
+                          backgroundColor: 'rgba(18, 16, 14, 0.88)',
+                        }}
+                        className="absolute flex flex-col justify-around items-center py-1"
+                      >
+                        {[...Array(4)].map((_, k) => (
+                          <div key={k} className="w-[55%] h-[10%] bg-[#F5F2EB]/90 rounded-[1px]" />
+                        ))}
+                      </div>
+                    </React.Fragment>
+                  );
+                }
+
+                if (theme.overlayType === 'stamp_postmark') {
+                  const stampSize = Math.max(26, Math.round(containerWidth * 0.11));
+                  return (
+                    <div
+                      key={`ov-${sIdx}`}
+                      style={{
+                        left: `${leftPct + widthPct}%`,
+                        top: `${topPct}%`,
+                        width: `${stampSize}px`,
+                        height: `${stampSize}px`,
+                        transform: 'translate(-65%, -35%) rotate(-12deg)',
+                      }}
+                      className="absolute rounded-full border-2 border-[#7C2D12]/70 flex flex-col items-center justify-center opacity-80"
+                    >
+                      <span className="font-mono font-bold text-[7px] text-[#7C2D12] tracking-tighter leading-none">
+                        AIR MAIL
+                      </span>
+                      <span className="font-mono text-[6px] text-[#7C2D12] leading-none mt-0.5">
+                        POSE.
+                      </span>
+                    </div>
+                  );
+                }
+
+                return null;
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Footer Section: Clean POSE. Logo & Date (Positioned tight under slots with no double void) */}
+        <div 
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: `${(layout.footerHeight || 0.065) * 100}%`,
+            color: theme.textColor || '#141413'
+          }}
+          className="z-10 flex flex-col items-center justify-center px-4 py-1 text-center pointer-events-none"
+        >
+          {/* Official POSE. Studio Logo at Bottom with Date Directly Below */}
+          {showLogo && logoPosition === 'bottom' && (
+            <div 
+              style={{ color: theme.textColor || '#141413' }}
+              className="flex flex-col items-center justify-center gap-0.5 select-none"
+            >
+              <div className="flex items-center gap-1.5">
+                <span 
+                  style={{ 
+                    backgroundColor: theme.textColor || '#141413', 
+                    color: theme.bgColor || '#FAF9F6' 
+                  }}
+                  className="w-4 h-4 rounded-full flex items-center justify-center font-serif font-black text-[9px] shadow-2xs leading-none"
+                >
+                  P.
+                </span>
+                <span className="font-serif font-black tracking-widest text-xs uppercase">
+                  POSE.
+                </span>
+              </div>
+
+              {/* Date Stamp directly below POSE. logo */}
+              {userDate && showDate && (
+                <div 
+                  style={{ color: theme.accentColor || theme.textColor || '#8E877B' }}
+                  className={`text-[9px] sm:text-[10px] tracking-wider mt-0.5 ${
+                    theme.fontStyle === 'mono' ? 'font-mono' : 'font-sans'
+                  }`}
+                >
+                  {userDate}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Custom Caption (Editable template text) */}
+          {userCaption ? (
+            <div 
+              style={{
+                fontSize: `${Math.round(((captionSize || 13) / 13) * (theme.fontStyle === 'handwriting' || theme.fontStyle === 'script' ? 0.044 : 0.032) * containerWidth)}px`
+              }}
+              className={`${fontClass} font-bold tracking-tight leading-snug line-clamp-1 mt-0.5`}
+            >
+              {userCaption}
+            </div>
+          ) : null}
+
+          {/* Minimalist Barcode Graphics */}
+          {showBarcode && theme.showBarcode && (
+            <div className="w-20 h-2 mt-1 opacity-60 flex justify-between items-center overflow-hidden">
+              {[4, 2, 6, 2, 3, 5, 2, 4, 3, 2, 5, 2, 3, 6, 2].map((w, idx) => (
+                <div 
+                  key={`bar-${idx}`} 
+                  style={{ width: `${w * 0.6}px`, backgroundColor: theme.accentColor || theme.textColor || '#141413' }}
+                  className="h-full" 
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Placed Stickers Layer (Fully Draggable, Rotatable, Scalable & Layerable) */}
+        {stickers.map((stk, stkIdx) => {
+          const isStkActive = activeStickerId === stk.id;
+          const svgWidthPx = Math.round((stk.size || 0.25) * containerWidth);
+          const emojiPx = Math.round(0.085 * containerWidth);
+          const badgeFontPx = Math.max(8, Math.round(0.032 * containerWidth));
+
+          return (
+            <div
+              key={stk.id}
+              onClick={(e) => {
+                e.stopPropagation();
+                setActiveStickerId(stk.id);
+              }}
+              onPointerDown={(e) => handleStickerPointerDown(e, stk)}
+              onPointerMove={(e) => handleStickerPointerMove(e, stk.id)}
+              onPointerUp={handleStickerPointerUp}
+              onPointerCancel={handleStickerPointerUp}
+              style={{
+                left: `${stk.x * 100}%`,
+                top: `${stk.y * 100}%`,
+                zIndex: isStkActive ? 40 : 30 + stkIdx,
+                transform: `translate(-50%, -50%) rotate(${stk.rotation || 0}deg) scale(${stk.scale || 1})`,
+              }}
+              className={`absolute cursor-move group select-none touch-none min-w-[36px] min-h-[36px] flex items-center justify-center ${
+                isStkActive ? 'ring-2 ring-studio-900/90 ring-offset-2 rounded-lg' : ''
+              }`}
+            >
+              {stk.type === 'svg' ? (
+                <div 
+                  style={{
+                    width: `${svgWidthPx}px`,
+                    aspectRatio: `${stk.aspect || 1}`
+                  }}
+                  className="pointer-events-none select-none drop-shadow-md flex items-center justify-center"
+                >
+                  <img
+                    src={stk.url}
+                    alt={stk.label}
+                    className="w-full h-full object-contain pointer-events-none select-none"
+                  />
+                </div>
+              ) : stk.type === 'emoji' ? (
+                <span
+                  style={{ fontSize: `${emojiPx}px`, lineHeight: 1 }}
+                  className="filter drop-shadow-md select-none pointer-events-none"
+                >
+                  {stk.text}
+                </span>
+              ) : (
+                <div 
+                  style={{
+                    backgroundColor: stk.bg || '#141413',
+                    color: stk.color || '#FAF9F6',
+                    fontSize: `${badgeFontPx}px`,
+                    padding: `${Math.round(badgeFontPx * 0.35)}px ${Math.round(badgeFontPx * 0.7)}px`,
+                  }}
+                  className="rounded font-mono font-bold tracking-wider shadow-sm uppercase whitespace-nowrap pointer-events-none"
+                >
+                  {stk.text}
+                </div>
+              )}
+
+              {/* Top Rotation Lollipop Handle */}
+              {isStkActive && (
+                <div
+                  data-sticker-control="true"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    const rect = containerRef.current?.getBoundingClientRect();
+                    if (!rect) return;
+                    const centerX = rect.left + stk.x * rect.width;
+                    const centerY = rect.top + stk.y * rect.height;
+                    const startAngle = Math.atan2(e.clientY - centerY, e.clientX - centerX);
+                    const initRot = stk.rotation || 0;
+                    const onMove = (mEvt) => {
+                      const curAngle = Math.atan2(mEvt.clientY - centerY, mEvt.clientX - centerX);
+                      const degDelta = ((curAngle - startAngle) * 180) / Math.PI;
+                      onUpdateSticker?.(stk.id, { rotation: Math.round(initRot + degDelta) });
+                    };
+                    const onUp = () => {
+                      window.removeEventListener('pointermove', onMove);
+                      window.removeEventListener('pointerup', onUp);
+                    };
+                    window.addEventListener('pointermove', onMove);
+                    window.addEventListener('pointerup', onUp);
+                  }}
+                  style={{ transform: `scale(${1 / (stk.scale || 1)})` }}
+                  className="absolute -top-7 left-1/2 -translate-x-1/2 flex flex-col items-center cursor-grab active:cursor-grabbing touch-none"
+                  title="Drag to rotate"
+                >
+                  <div className="w-5 h-5 rounded-full bg-white border-2 border-studio-900 shadow-md flex items-center justify-center">
+                    <RotateCw className="w-2.5 h-2.5 text-studio-900" />
+                  </div>
+                  <div className="w-0.5 h-2.5 bg-studio-900" />
+                </div>
+              )}
+
+              {/* Floating Action Menu (Kept unscaled & non-overlapping) */}
+              {isStkActive && (
+                <div 
+                  data-sticker-control="true"
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    transform: `translateX(-50%) rotate(${-(stk.rotation || 0)}deg) scale(${1 / (stk.scale || 1)})`,
+                  }}
+                  className="absolute -bottom-11 left-1/2 flex items-center gap-0.5 bg-studio-900 text-white p-1 rounded-xl shadow-xl z-50 text-xs whitespace-nowrap"
+                >
+                  <button
+                    onClick={() => handleRotateSticker(stk.id, -15)}
+                    className="p-1.5 hover:bg-studio-800 rounded-lg"
+                    title="Rotate -15°"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                  </button>
+                  <button
+                    onClick={() => handleRotateSticker(stk.id, 15)}
+                    className="p-1.5 hover:bg-studio-800 rounded-lg"
+                    title="Rotate +15°"
+                  >
+                    <RotateCw className="w-3 h-3" />
+                  </button>
+                  {onMoveStickerLayer && (
+                    <>
+                      <button
+                        onClick={() => onMoveStickerLayer(stk.id, 'up')}
+                        className="p-1.5 hover:bg-studio-800 rounded-lg"
+                        title="Bring Forward"
+                      >
+                        <ArrowUp className="w-3 h-3" />
+                      </button>
+                      <button
+                        onClick={() => onMoveStickerLayer(stk.id, 'down')}
+                        className="p-1.5 hover:bg-studio-800 rounded-lg"
+                        title="Send Backward"
+                      >
+                        <ArrowDown className="w-3 h-3" />
+                      </button>
+                    </>
+                  )}
+                  {onDuplicateSticker && (
+                    <button
+                      onClick={() => onDuplicateSticker(stk.id)}
+                      className="p-1.5 hover:bg-studio-800 rounded-lg"
+                      title="Duplicate Sticker"
+                    >
+                      <Copy className="w-3 h-3" />
+                    </button>
+                  )}
+                  <button
+                    onClick={() => onUpdateSticker?.(stk.id, { rotation: 0, scale: 1 })}
+                    className="p-1.5 hover:bg-studio-800 rounded-lg"
+                    title="Reset Transform"
+                  >
+                    <RefreshCw className="w-3 h-3" />
+                  </button>
+                  <button
+                    onClick={() => onRemoveSticker(stk.id)}
+                    className="p-1.5 text-red-400 hover:bg-studio-800 rounded-lg"
+                    title="Delete Sticker"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+
+              {/* Corner Proportional Resize Handle (Anchored to Sticker Center) */}
+              {isStkActive && (
+                <div
+                  data-sticker-control="true"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    const rect = containerRef.current?.getBoundingClientRect();
+                    if (!rect) return;
+                    const centerX = rect.left + stk.x * rect.width;
+                    const centerY = rect.top + stk.y * rect.height;
+                    const startDist = Math.max(10, Math.hypot(e.clientX - centerX, e.clientY - centerY));
+                    const startScale = stk.scale || 1;
+                    const onMove = (moveEvt) => {
+                      const curDist = Math.hypot(moveEvt.clientX - centerX, moveEvt.clientY - centerY);
+                      const newScale = Math.max(0.3, Math.min(3.5, +((startScale * curDist) / startDist).toFixed(2)));
+                      onUpdateSticker?.(stk.id, { scale: newScale });
+                    };
+                    const onUp = () => {
+                      window.removeEventListener('pointermove', onMove);
+                      window.removeEventListener('pointerup', onUp);
+                    };
+                    window.addEventListener('pointermove', onMove);
+                    window.addEventListener('pointerup', onUp);
+                  }}
+                  style={{ transform: `scale(${1 / (stk.scale || 1)})` }}
+                  className="absolute -bottom-2.5 -right-2.5 w-5 h-5 rounded-full bg-studio-900 border-2 border-white shadow-md cursor-nwse-resize flex items-center justify-center pointer-events-auto touch-none"
+                  title="Drag corner to resize"
+                >
+                  <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                </div>
+              )}
+            </div>
+          );
+        })}
+
+      </div>
+    </div>
+  );
+}
