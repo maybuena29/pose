@@ -13,6 +13,9 @@ export default function AdjustmentPanel({
   setIsComparingOriginal,
   onOpenCropModal,
   onRemovePhoto,
+  applyToAll = true,
+  onToggleApplyToAll,
+  selectedSlotIndex = 0,
 }) {
   const sliders = [
     { key: 'zoom', label: 'Photo Zoom', icon: ZoomIn, min: 0.3, max: 3.5, step: 0.1, isZoom: true },
@@ -49,7 +52,28 @@ export default function AdjustmentPanel({
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3.5">
+      {/* Scope Toggle: Apply color/adjustments to Whole Layout vs This Slot Only */}
+      {onToggleApplyToAll && (
+        <div className="flex items-center p-1 bg-studio-100 rounded-xl text-[11px] font-medium">
+          <button
+            onClick={() => onToggleApplyToAll(true)}
+            className={`flex-1 py-1.5 rounded-lg transition-all touch-manipulation ${
+              applyToAll ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500'
+            }`}
+          >
+            Whole Layout (All)
+          </button>
+          <button
+            onClick={() => onToggleApplyToAll(false)}
+            className={`flex-1 py-1.5 rounded-lg transition-all touch-manipulation ${
+              !applyToAll ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500'
+            }`}
+          >
+            Slot #{(selectedSlotIndex ?? 0) + 1} Only
+          </button>
+        </div>
+      )}
       
       {/* Quick Action Bar: Rotate, Flip, Reset Framing, Compare & Reset All */}
       <div className="flex items-center justify-between gap-1.5 p-2 bg-studio-100/80 rounded-2xl border border-studio-200">

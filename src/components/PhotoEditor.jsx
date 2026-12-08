@@ -81,6 +81,7 @@ export default function PhotoEditor({
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(true);
   const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
   const [isComparingOriginal, setIsComparingOriginal] = useState(false);
+  const [applyToAllSlots, setApplyToAllSlots] = useState(true);
 
   // Modals
   const [isCameraOpen, setIsCameraOpen] = useState(false);
@@ -280,18 +281,33 @@ export default function PhotoEditor({
     scheduleHistoryRecord({ photos: updated });
   };
 
-  // Update adjustment for active photo or all photos
+  // Update adjustment for active photo or all photos in layout
   const handleAdjustmentChange = (key, value) => {
+    const perSlotOnlyKeys = ['panX', 'panY', 'zoom', 'crop'];
+    if (applyToAllSlots && !perSlotOnlyKeys.includes(key)) {
+      const prev = photosRef.current;
+      const updated = prev.map((p) => ({
+        ...p,
+        adjustments: {
+          ...(p.adjustments || DEFAULT_ADJUSTMENTS),
+          [key]: value,
+        },
+      }));
+      photosRef.current = updated;
+      setPhotos(updated);
+      scheduleHistoryRecord({ photos: updated });
+      return;
+    }
     if (selectedSlotIndex === null) return;
     handleUpdatePhotoAdjustment(selectedSlotIndex, { [key]: value });
   };
 
-  // Select Preset for active slot
+  // Select Preset for whole layout or active slot
   const handleSelectPreset = (presetId) => {
-    if (selectedSlotIndex === null) return;
+    if (!applyToAllSlots && selectedSlotIndex === null) return;
     const prev = photosRef.current;
     const updated = prev.map((p, idx) => {
-      if (idx === selectedSlotIndex) {
+      if (applyToAllSlots || idx === selectedSlotIndex) {
         return {
           ...p,
           presetId,
@@ -304,12 +320,12 @@ export default function PhotoEditor({
     recordHistory({ photos: updated });
   };
 
-  // Reset adjustments for active slot
+  // Reset adjustments for whole layout or active slot
   const handleResetSlotAdjustments = () => {
-    if (selectedSlotIndex === null) return;
+    if (!applyToAllSlots && selectedSlotIndex === null) return;
     const prev = photosRef.current;
     const updated = prev.map((p, idx) => {
-      if (idx === selectedSlotIndex) {
+      if (applyToAllSlots || idx === selectedSlotIndex) {
         return {
           ...p,
           presetId: 'original',
@@ -858,6 +874,36 @@ export default function PhotoEditor({
         </div>
       </div>
 
+      {/* MOBILE-FIRST Top Tool Tabs (Positioned below header so bottom-right badges never overlap tools) */}
+      <div className="md:hidden bg-white/95 backdrop-blur-lg border-b border-studio-200/80 px-2 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar z-20 flex-shrink-0">
+        {mobileTools.map((tool) => {
+          const Icon = tool.icon;
+          const isActive = isMobileSheetOpen && activeTool === tool.id;
+
+          return (
+            <button
+              key={tool.id}
+              onClick={() => {
+                if (activeTool === tool.id && isMobileSheetOpen) {
+                  setIsMobileSheetOpen(false);
+                } else {
+                  setActiveTool(tool.id);
+                  setIsMobileSheetOpen(true);
+                }
+              }}
+              className={`flex items-center justify-center gap-1.5 flex-shrink-0 py-1.5 px-2.5 rounded-full transition-all touch-manipulation ${
+                isActive
+                  ? 'bg-studio-900 text-white font-semibold shadow-xs'
+                  : 'bg-studio-100/80 text-studio-700 hover:bg-studio-200/70'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span className="text-[11px] whitespace-nowrap">{tool.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Main Studio Body: Responsive Desktop vs Mobile Split */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
         
@@ -1143,6 +1189,9 @@ export default function PhotoEditor({
                   filterIntensity={currentPhoto?.adjustments?.filterIntensity ?? 100}
                   onChangeIntensity={(v) => handleAdjustmentChange('filterIntensity', v)}
                   samplePhotoUrl={currentPhoto?.url || null}
+                  applyToAll={applyToAllSlots}
+                  onToggleApplyToAll={setApplyToAllSlots}
+                  selectedSlotIndex={selectedSlotIndex ?? 0}
                 />
               )}
 
@@ -1152,8 +1201,11 @@ export default function PhotoEditor({
                   onChangeAdjustment={handleAdjustmentChange}
                   onResetAdjustments={handleResetSlotAdjustments}
                   setIsComparingOriginal={setIsComparingOriginal}
-                  onOpenCropModal={() => setCropModalSlotIndex(selectedSlotIndex)}
-                  onRemovePhoto={() => handleRemovePhotoFromSlot(selectedSlotIndex)}
+                  onOpenCropModal={() => setCropModalSlotIndex(selectedSlotIndex ?? 0)}
+                  onRemovePhoto={() => handleRemovePhotoFromSlot(selectedSlotIndex ?? 0)}
+                  applyToAll={applyToAllSlots}
+                  onToggleApplyToAll={setApplyToAllSlots}
+                  selectedSlotIndex={selectedSlotIndex ?? 0}
                 />
               )}
 
@@ -1201,23 +1253,23 @@ export default function PhotoEditor({
         )}
       </div>
 
-      {/* MOBILE-FIRST Editing Toolbar & Expandable Bottom Drawer */}
-      <div className="md:hidden sticky bottom-0 left-0 right-0 z-30 studio-toolbar">
-        
-        {/* Expandable Bottom Sheet for Active Tool */}
-        {isMobileSheetOpen && (
-          <div className="bg-white/95 backdrop-blur-xl border-t border-studio-200 rounded-t-3xl p-4 shadow-2xl max-h-[48dvh] overflow-y-auto overscroll-contain no-scrollbar animate-slide-up">
-            <div className="flex items-center justify-between pb-2 mb-3 border-b border-studio-100">
+      {/* MOBILE-FIRST Compact Expandable Tool Drawer (leaves clear space above to view the composition) */}
+      {isMobileSheetOpen && (
+        <div className="md:hidden sticky bottom-0 left-0 right-0 z-30 studio-toolbar">
+          <div className="bg-white/95 backdrop-blur-xl border-t border-studio-200 rounded-t-3xl shadow-2xl max-h-[34dvh] flex flex-col overflow-hidden animate-slide-up">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-studio-100 flex-shrink-0 bg-white">
               <span className="font-serif font-bold text-xs uppercase tracking-wider text-studio-800">
                 {activeTool.toUpperCase()}
               </span>
               <button
                 onClick={() => setIsMobileSheetOpen(false)}
-                className="p-1 rounded-full text-studio-400 hover:text-studio-700 hover:bg-studio-100"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-studio-100 text-studio-700 hover:bg-studio-200 text-[11px] font-medium touch-manipulation"
               >
-                <ChevronDown className="w-5 h-5" />
+                <span>Done</span>
+                <ChevronDown className="w-3.5 h-3.5" />
               </button>
             </div>
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-2.5 pb-4 no-scrollbar">
 
             {/* Mobile Tool Content */}
             {activeTool === 'layout' && (
@@ -1250,6 +1302,9 @@ export default function PhotoEditor({
                 filterIntensity={currentPhoto?.adjustments?.filterIntensity ?? 100}
                 onChangeIntensity={(v) => handleAdjustmentChange('filterIntensity', v)}
                 samplePhotoUrl={currentPhoto?.url || null}
+                applyToAll={applyToAllSlots}
+                onToggleApplyToAll={setApplyToAllSlots}
+                selectedSlotIndex={selectedSlotIndex ?? 0}
               />
             )}
 
@@ -1259,8 +1314,11 @@ export default function PhotoEditor({
                 onChangeAdjustment={handleAdjustmentChange}
                 onResetAdjustments={handleResetSlotAdjustments}
                 setIsComparingOriginal={setIsComparingOriginal}
-                onOpenCropModal={() => setCropModalSlotIndex(selectedSlotIndex)}
-                onRemovePhoto={() => handleRemovePhotoFromSlot(selectedSlotIndex)}
+                onOpenCropModal={() => setCropModalSlotIndex(selectedSlotIndex ?? 0)}
+                onRemovePhoto={() => handleRemovePhotoFromSlot(selectedSlotIndex ?? 0)}
+                applyToAll={applyToAllSlots}
+                onToggleApplyToAll={setApplyToAllSlots}
+                selectedSlotIndex={selectedSlotIndex ?? 0}
               />
             )}
 
@@ -1305,40 +1363,10 @@ export default function PhotoEditor({
                 />
               </div>
             )}
+            </div>
           </div>
-        )}
-
-        {/* Mobile Horizontal Tool Bar */}
-        <div className="bg-white/95 backdrop-blur-lg border-t border-studio-200/80 px-2 py-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between overflow-x-auto no-scrollbar gap-1">
-          {mobileTools.map((tool) => {
-            const Icon = tool.icon;
-            const isActive = isMobileSheetOpen && activeTool === tool.id;
-
-            return (
-              <button
-                key={tool.id}
-                onClick={() => {
-                  if (activeTool === tool.id && isMobileSheetOpen) {
-                    setIsMobileSheetOpen(false);
-                  } else {
-                    setActiveTool(tool.id);
-                    setIsMobileSheetOpen(true);
-                  }
-                }}
-                className={`flex flex-col items-center justify-center flex-1 min-w-[54px] py-1.5 px-1 rounded-xl transition-all ${
-                  isActive
-                    ? 'bg-studio-900 text-white font-semibold shadow-xs'
-                    : 'text-studio-600 hover:bg-studio-100'
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span className="text-[10px] mt-0.5 whitespace-nowrap">{tool.label}</span>
-              </button>
-            );
-          })}
         </div>
-
-      </div>
+      )}
 
       {/* Camera Capture Modal */}
       {isCameraOpen && (

@@ -659,9 +659,11 @@ export default function CanvasWorkspace({
   const userDate = dateText || (showDate ? new Date().toISOString().slice(0, 10).replace(/-/g, '.') : '');
 
   const getAspectRatioStyle = () => {
-    // Dynamic max-height: adapts on mobile screens so canvas never clips when bottom sheet is open
+    // Dynamic height scaled by zoomScale so zooming expands the actual scroll area (enabling smooth up/down/side pan)
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
-    const maxH = isMobile ? (isMobileSheetOpen ? '38vh' : '62vh') : '80vh';
+    const baseVh = isMobile ? (isMobileSheetOpen ? 46 : 66) : 78;
+    const scaledH = `${+(baseVh * zoomScale).toFixed(1)}dvh`;
+    const maxW = zoomScale <= 1 ? '100%' : 'none';
 
     switch (layout.id) {
       case 'strip_4':
@@ -669,11 +671,11 @@ export default function CanvasWorkspace({
       case 'strip_4_film':
       case 'strip_3':
       case 'strip_5':
-        return { aspectRatio: layout.aspectRatio || '1 / 3', height: maxH, width: 'auto', maxWidth: '100%' };
+        return { aspectRatio: layout.aspectRatio || '1 / 3', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
       case 'ig_story_single':
       case 'ig_story_3':
       case 'ig_story_collage':
-        return { aspectRatio: '9 / 16', height: maxH, width: 'auto', maxWidth: '100%' };
+        return { aspectRatio: '9 / 16', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
       case 'double_strip_4':
       case 'grid_4':
       case 'duo_v':
@@ -690,17 +692,17 @@ export default function CanvasWorkspace({
       case 'collage_asymmetric':
       case 'heart_collage':
       case 'photocard_duo':
-        return { aspectRatio: '2 / 3', height: maxH, width: 'auto', maxWidth: '100%' };
+        return { aspectRatio: '2 / 3', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
       case 'polaroid':
       case 'grid_9':
-        return { aspectRatio: '1 / 1.15', height: maxH, width: 'auto', maxWidth: '100%' };
+        return { aspectRatio: '1 / 1.15', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
       case 'duo_h':
-        return { aspectRatio: '4 / 3', width: '100%', maxWidth: '576px', maxHeight: maxH };
+        return { aspectRatio: '4 / 3', width: `${Math.round(576 * zoomScale)}px`, maxWidth: maxW, maxHeight: scaledH, flexShrink: 0 };
       case 'cinema_wide':
       case 'postcard_multi':
-        return { aspectRatio: '3 / 2', width: '100%', maxWidth: '576px', maxHeight: maxH };
+        return { aspectRatio: '3 / 2', width: `${Math.round(576 * zoomScale)}px`, maxWidth: maxW, maxHeight: scaledH, flexShrink: 0 };
       default:
-        return { aspectRatio: layout.aspectRatio || '2 / 3', height: maxH, width: 'auto', maxWidth: '100%' };
+        return { aspectRatio: layout.aspectRatio || '2 / 3', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
     }
   };
 
@@ -710,13 +712,16 @@ export default function CanvasWorkspace({
         setActiveStickerId(null);
         onSelectSlot?.(null);
       }}
-      className="relative w-full h-full flex flex-col items-center justify-center p-1 sm:p-4 select-none overflow-hidden"
+      className="relative w-full h-full flex flex-col items-center select-none overflow-hidden"
     >
       
-      {/* Zoom / Viewport controls */}
-      <div className="absolute top-2 right-2 z-30 flex items-center gap-1 bg-white/85 backdrop-blur-md px-2 py-1 rounded-full border border-studio-200 shadow-subtle text-studio-700 text-xs">
+      {/* Desktop Zoom / Viewport controls (hidden on mobile where it lives in the external bottom bar) */}
+      <div className="hidden sm:flex absolute top-2 right-2 z-30 items-center gap-1 bg-white/85 backdrop-blur-md px-2 py-1 rounded-full border border-studio-200 shadow-subtle text-studio-700 text-xs">
         <button
-          onClick={() => setZoomScale((prev) => Math.max(0.7, prev - 0.1))}
+          onClick={(e) => {
+            e.stopPropagation();
+            setZoomScale((prev) => Math.max(0.7, +(prev - 0.1).toFixed(1)));
+          }}
           className="p-1 hover:text-studio-900 active:scale-95 transition-transform"
           title="Zoom out"
         >
@@ -724,14 +729,20 @@ export default function CanvasWorkspace({
         </button>
         <span className="font-mono text-[11px] px-1">{Math.round(zoomScale * 100)}%</span>
         <button
-          onClick={() => setZoomScale((prev) => Math.min(1.4, prev + 0.1))}
+          onClick={(e) => {
+            e.stopPropagation();
+            setZoomScale((prev) => Math.min(2.0, +(prev + 0.1).toFixed(1)));
+          }}
           className="p-1 hover:text-studio-900 active:scale-95 transition-transform"
           title="Zoom in"
         >
           <ZoomIn className="w-3.5 h-3.5" />
         </button>
         <button
-          onClick={() => setZoomScale(1)}
+          onClick={(e) => {
+            e.stopPropagation();
+            setZoomScale(1);
+          }}
           className="p-1 hover:text-studio-900 active:scale-95 transition-transform border-l border-studio-200 pl-1.5 ml-0.5"
           title="Reset zoom"
         >
@@ -739,16 +750,17 @@ export default function CanvasWorkspace({
         </button>
       </div>
 
-      {/* Main Composition Canvas Frame */}
-      <div 
-        ref={containerRef}
-        style={{
-          transform: `scale(${zoomScale})`,
-          transition: isDraggingNow ? 'none' : 'transform 0.15s ease-out',
-          ...getAspectRatioStyle()
-        }}
-        className="relative shadow-korean-booth rounded-xl overflow-hidden transition-all duration-300 flex flex-col"
-      >
+      {/* Scrollable Composition Stage (allows scrolling up/down/sideways when zoomed in) */}
+      <div className="flex-1 w-full min-h-0 overflow-auto overscroll-contain flex p-2 sm:p-4 thin-scrollbar">
+        {/* Main Composition Canvas Frame */}
+        <div 
+          ref={containerRef}
+          style={{
+            transition: isDraggingNow ? 'none' : 'width 0.15s ease-out, height 0.15s ease-out',
+            ...getAspectRatioStyle()
+          }}
+          className="relative m-auto shadow-korean-booth rounded-xl overflow-hidden flex flex-col"
+        >
         {/* Composition Background */}
         <div 
           style={{
@@ -1261,105 +1273,9 @@ export default function CanvasWorkspace({
                       );
                     })()}
 
-                    {/* Active slot framing & touch pan/zoom guide overlay */}
+                    {/* Subtle selection highlight without obscuring the photo */}
                     {isSelected && interactionMode === 'photo' && (
-                      <div className="absolute inset-0 pointer-events-none flex items-end justify-between p-1 bg-studio-900/5 transition-opacity">
-                        <div data-frame-control="true" className="pointer-events-auto flex flex-wrap items-center gap-0.5 max-w-full bg-white/95 backdrop-blur-md rounded-lg p-0.5 shadow-md text-studio-900 text-[10px]">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleSlotZoom(index, 0.2);
-                            }}
-                            className="p-1.5 sm:p-1 hover:bg-studio-200 rounded transition-colors touch-manipulation"
-                            title="Zoom In"
-                          >
-                            <ZoomIn className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                          </button>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleSlotZoom(index, -0.2);
-                            }}
-                            className="p-1.5 sm:p-1 hover:bg-studio-200 rounded transition-colors touch-manipulation"
-                            title="Zoom Out"
-                          >
-                            <ZoomOut className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                          </button>
-                          
-                          {/* Open Photo Crop Tool */}
-                          {onOpenCropModal && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenCropModal(index);
-                              }}
-                              className={`p-1.5 sm:p-1 rounded transition-colors touch-manipulation ${
-                                photo.adjustments?.crop
-                                  ? 'bg-studio-900 text-white font-bold'
-                                  : 'hover:bg-studio-200 text-studio-700'
-                              }`}
-                              title="Crop Photo"
-                            >
-                              <Crop className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                            </button>
-                          )}
-
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleResetSlotPan(index);
-                            }}
-                            className="p-1.5 sm:p-1 hover:bg-studio-200 rounded transition-colors touch-manipulation"
-                            title="Reset Pan & Zoom"
-                          >
-                            <Maximize2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                          </button>
-
-                          {onCopySlot && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onCopySlot('photo', index);
-                              }}
-                              className="p-1.5 sm:p-1 hover:bg-studio-200 rounded transition-colors touch-manipulation"
-                              title="Copy Photo (Ctrl+C)"
-                            >
-                              <Copy className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                            </button>
-                          )}
-
-                          {hasCopiedPhoto && onPasteToSlot && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onPasteToSlot(index);
-                              }}
-                              className="p-1.5 sm:p-1 hover:bg-emerald-50 text-emerald-600 rounded transition-colors touch-manipulation"
-                              title="Paste Copied Photo Here (Ctrl+V)"
-                            >
-                              <ClipboardPaste className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                            </button>
-                          )}
-                          
-                          {/* Remove Photo from this slot */}
-                          <div className="w-[1px] h-3 bg-studio-200 mx-0.5" />
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (onRemovePhotoFromSlot) {
-                                onRemovePhotoFromSlot(index);
-                              }
-                            }}
-                            className="p-1.5 sm:p-1 hover:bg-red-50 text-red-500 hover:text-red-600 rounded transition-colors touch-manipulation"
-                            title="Remove Photo"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                          </button>
-                        </div>
-                        <span className="text-[9px] font-mono bg-black/60 text-white px-1.5 py-0.5 rounded shadow-2xs hidden sm:inline">
-                          Drag / Pinch
-                        </span>
-                      </div>
+                      <div className="absolute inset-0 pointer-events-none bg-studio-900/[0.03] transition-opacity" />
                     )}
                   </div>
                 ) : (
@@ -1449,50 +1365,8 @@ export default function CanvasWorkspace({
                       title="Resize bottom-right"
                     />
 
-                    {/* Centered Frame Action Pill */}
-                    <div
-                      data-frame-control="true"
-                      className="pointer-events-auto absolute bottom-1.5 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-blue-600 text-white rounded-lg px-1.5 py-0.5 shadow-md text-[10px] font-mono whitespace-nowrap"
-                    >
-                      <Move className="w-3 h-3" />
-                      <span>#{index + 1}</span>
-                      {onCopySlot && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onCopySlot('frame', index);
-                          }}
-                          className="ml-0.5 p-1 sm:p-0.5 rounded bg-white/20 hover:bg-white/30 touch-manipulation"
-                          title="Copy Frame (Ctrl+C)"
-                        >
-                          <Copy className="w-2.5 h-2.5" />
-                        </button>
-                      )}
-                      {hasSlotOverride && onResetSlotOverride && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onResetSlotOverride(index);
-                          }}
-                          className="ml-0.5 p-1 sm:p-0.5 rounded bg-white/20 hover:bg-white/30 touch-manipulation"
-                          title="Reset Frame Position & Size"
-                        >
-                          <RefreshCw className="w-2.5 h-2.5" />
-                        </button>
-                      )}
-                      {onDeleteFrame && (
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onDeleteFrame(index);
-                          }}
-                          className="ml-0.5 p-1 sm:p-0.5 rounded bg-red-500/80 hover:bg-red-600 text-white touch-manipulation"
-                          title="Delete Frame from Layout"
-                        >
-                          <Trash2 className="w-2.5 h-2.5" />
-                        </button>
-                      )}
-                    </div>
+                    {/* Frame Mode Corner & Edge Resize Handles only (action buttons live outside the image) */}
+                    {/* Centered Frame Label removed from inside image to keep photo unobstructed */}
                   </div>
                 )}
 
@@ -1714,8 +1588,8 @@ export default function CanvasWorkspace({
                       style={{
                         left: `${leftPct + widthPct * 0.5}%`,
                         top: `${topPct}%`,
-                        width: `${Math.max(36, Math.round(containerWidth * 0.16))}px`,
-                        height: `${Math.max(12, Math.round(containerWidth * 0.045))}px`,
+                        width: `${Math.max(18, Math.round(containerWidth * 0.14))}px`,
+                        height: `${Math.max(6, Math.round(containerWidth * 0.042))}px`,
                         backgroundColor: 'rgba(235, 219, 185, 0.88)',
                         transform: `translate(-50%, -50%) rotate(${sIdx % 2 === 0 ? -3 : 3}deg)`,
                       }}
@@ -1822,67 +1696,119 @@ export default function CanvasWorkspace({
             height: `${(layout.footerHeight || 0.065) * 100}%`,
             color: theme.textColor || '#141413'
           }}
-          className="z-10 flex flex-col items-center justify-center px-4 py-1 text-center pointer-events-none"
+          className="z-10 flex flex-col items-center justify-center px-2 py-0.5 text-center pointer-events-none overflow-hidden"
         >
-          {/* Official POSE. Studio Logo at Bottom with Date Directly Below */}
-          {showLogo && logoPosition === 'bottom' && (
-            <div 
-              style={{ color: theme.textColor || '#141413' }}
-              className="flex flex-col items-center justify-center gap-0.5 select-none"
-            >
-              <div className="flex items-center gap-1.5">
-                <span 
-                  style={{ 
-                    backgroundColor: theme.textColor || '#141413', 
-                    color: theme.bgColor || '#FAF9F6' 
-                  }}
-                  className="w-4 h-4 rounded-full flex items-center justify-center font-serif font-black text-[9px] shadow-2xs leading-none"
-                >
-                  P.
-                </span>
-                <span className="font-serif font-black tracking-widest text-xs uppercase">
-                  POSE.
-                </span>
+          {(() => {
+            const footerPx = Math.max(14, (layout.footerHeight || 0.065) * containerHeight);
+            const refDim = Math.min(containerWidth, containerHeight * 0.72);
+            const hasBottomLogo = Boolean(showLogo && logoPosition === 'bottom');
+            const hasDate = Boolean(userDate && showDate && hasBottomLogo);
+            const hasCaption = Boolean(userCaption);
+            const hasBarcode = Boolean(showBarcode && theme.showBarcode);
+
+            const baseBadge = Math.max(6, refDim * 0.042);
+            const baseLogoFont = Math.max(5, refDim * 0.034);
+            const baseDateFont = Math.max(4.5, refDim * 0.023);
+            const scaleFactor = (captionSize || 13) / 13;
+            const baseCaptionFont = Math.max(
+              5.5,
+              refDim * (theme.fontStyle === 'handwriting' || theme.fontStyle === 'script' ? 0.042 : 0.031) * scaleFactor
+            );
+            const baseBarcodeH = Math.max(3, footerPx * 0.13);
+
+            let naturalH = 0;
+            let count = 0;
+            if (hasBottomLogo) { naturalH += baseBadge; count++; }
+            if (hasDate) { naturalH += baseDateFont * 1.15; count++; }
+            if (hasCaption) { naturalH += baseCaptionFont * 1.2; count++; }
+            if (hasBarcode) { naturalH += baseBarcodeH; count++; }
+
+            const gap = Math.max(1, footerPx * 0.05);
+            const totalNeeded = naturalH + Math.max(0, count - 1) * gap;
+            const fitScale = totalNeeded > footerPx * 0.9 ? (footerPx * 0.9) / totalNeeded : 1;
+
+            const badgeSize = Math.max(5, baseBadge * fitScale);
+            const logoFontPx = Math.max(4.5, baseLogoFont * fitScale);
+            const dateFontPx = Math.max(4, baseDateFont * fitScale);
+            const captionFontPx = Math.max(4.5, baseCaptionFont * fitScale);
+            const barcodeH = Math.max(2, baseBarcodeH * fitScale);
+            const barcodeW = Math.max(24, refDim * 0.24 * fitScale);
+            const rowGap = Math.max(0.5, gap * fitScale);
+
+            return (
+              <div
+                style={{ gap: `${rowGap}px` }}
+                className="flex flex-col items-center justify-center w-full select-none leading-none"
+              >
+                {hasBottomLogo && (
+                  <div
+                    style={{ color: theme.textColor || '#141413' }}
+                    className="flex items-center justify-center gap-1 leading-none"
+                  >
+                    <span
+                      style={{
+                        width: `${badgeSize}px`,
+                        height: `${badgeSize}px`,
+                        fontSize: `${Math.max(4, badgeSize * 0.55)}px`,
+                        backgroundColor: theme.textColor || '#141413',
+                        color: theme.bgColor || '#FAF9F6',
+                      }}
+                      className="rounded-full flex items-center justify-center font-serif font-black shadow-2xs leading-none flex-shrink-0"
+                    >
+                      P.
+                    </span>
+                    <span
+                      style={{ fontSize: `${logoFontPx}px` }}
+                      className="font-serif font-black tracking-widest uppercase leading-none"
+                    >
+                      POSE.
+                    </span>
+                  </div>
+                )}
+
+                {hasDate && (
+                  <div
+                    style={{
+                      color: theme.accentColor || theme.textColor || '#8E877B',
+                      fontSize: `${dateFontPx}px`,
+                    }}
+                    className={`tracking-wider leading-none ${
+                      theme.fontStyle === 'mono' ? 'font-mono' : 'font-sans'
+                    }`}
+                  >
+                    {userDate}
+                  </div>
+                )}
+
+                {hasCaption && (
+                  <div
+                    style={{ fontSize: `${captionFontPx}px` }}
+                    className={`${fontClass} font-bold tracking-tight leading-none line-clamp-1 max-w-full`}
+                  >
+                    {userCaption}
+                  </div>
+                )}
+
+                {hasBarcode && (
+                  <div
+                    style={{ width: `${barcodeW}px`, height: `${barcodeH}px` }}
+                    className="opacity-60 flex justify-between items-center overflow-hidden"
+                  >
+                    {[4, 2, 6, 2, 3, 5, 2, 4, 3, 2, 5, 2, 3, 6, 2].map((w, idx) => (
+                      <div
+                        key={`bar-${idx}`}
+                        style={{
+                          width: `${Math.max(0.5, w * 0.5 * fitScale)}px`,
+                          backgroundColor: theme.accentColor || theme.textColor || '#141413',
+                        }}
+                        className="h-full"
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
-
-              {/* Date Stamp directly below POSE. logo */}
-              {userDate && showDate && (
-                <div 
-                  style={{ color: theme.accentColor || theme.textColor || '#8E877B' }}
-                  className={`text-[9px] sm:text-[10px] tracking-wider mt-0.5 ${
-                    theme.fontStyle === 'mono' ? 'font-mono' : 'font-sans'
-                  }`}
-                >
-                  {userDate}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Custom Caption (Editable template text) */}
-          {userCaption ? (
-            <div 
-              style={{
-                fontSize: `${Math.round(((captionSize || 13) / 13) * (theme.fontStyle === 'handwriting' || theme.fontStyle === 'script' ? 0.044 : 0.032) * containerWidth)}px`
-              }}
-              className={`${fontClass} font-bold tracking-tight leading-snug line-clamp-1 mt-0.5`}
-            >
-              {userCaption}
-            </div>
-          ) : null}
-
-          {/* Minimalist Barcode Graphics */}
-          {showBarcode && theme.showBarcode && (
-            <div className="w-20 h-2 mt-1 opacity-60 flex justify-between items-center overflow-hidden">
-              {[4, 2, 6, 2, 3, 5, 2, 4, 3, 2, 5, 2, 3, 6, 2].map((w, idx) => (
-                <div 
-                  key={`bar-${idx}`} 
-                  style={{ width: `${w * 0.6}px`, backgroundColor: theme.accentColor || theme.textColor || '#141413' }}
-                  className="h-full" 
-                />
-              ))}
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Placed Stickers Layer (Fully Draggable, Rotatable, Scalable & Layerable) */}
@@ -2089,6 +2015,156 @@ export default function CanvasWorkspace({
         })}
 
       </div>
+      </div>
+
+      {/* External Pop-up Photo / Frame Adjustment Bar (Always outside the scrollable picture viewport) */}
+      {(() => {
+        const hasActiveSlot =
+          selectedSlotIndex !== null &&
+          effectiveSlots[selectedSlotIndex] &&
+          !effectiveSlots[selectedSlotIndex].deleted;
+        const activePhoto = hasActiveSlot ? photos[selectedSlotIndex] : null;
+        const hasActiveOverride = hasActiveSlot && Boolean(slotOverrides && slotOverrides[selectedSlotIndex]);
+
+        return (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex-shrink-0 pt-1.5 pb-1 z-30 flex flex-wrap items-center justify-center gap-1.5 max-w-full px-2"
+          >
+            {hasActiveSlot && interactionMode === 'photo' && activePhoto?.url && (
+              <div className="flex items-center gap-0.5 bg-white/95 backdrop-blur-md rounded-full px-2 py-1 border border-studio-200 shadow-md text-studio-900">
+                <span className="text-[10px] font-mono font-bold text-studio-500 px-1">
+                  #{selectedSlotIndex + 1}
+                </span>
+                <button
+                  onClick={() => handleSlotZoom(selectedSlotIndex, 0.2)}
+                  className="p-1.5 sm:p-1 hover:bg-studio-100 rounded-full transition-colors touch-manipulation"
+                  title="Zoom In"
+                >
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => handleSlotZoom(selectedSlotIndex, -0.2)}
+                  className="p-1.5 sm:p-1 hover:bg-studio-100 rounded-full transition-colors touch-manipulation"
+                  title="Zoom Out"
+                >
+                  <ZoomOut className="w-3.5 h-3.5" />
+                </button>
+                {onOpenCropModal && (
+                  <button
+                    onClick={() => onOpenCropModal(selectedSlotIndex)}
+                    className={`p-1.5 sm:p-1 rounded-full transition-colors touch-manipulation ${
+                      activePhoto.adjustments?.crop
+                        ? 'bg-studio-900 text-white'
+                        : 'hover:bg-studio-100 text-studio-700'
+                    }`}
+                    title="Crop Photo"
+                  >
+                    <Crop className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <button
+                  onClick={() => handleResetSlotPan(selectedSlotIndex)}
+                  className="p-1.5 sm:p-1 hover:bg-studio-100 rounded-full transition-colors touch-manipulation"
+                  title="Reset Pan & Zoom"
+                >
+                  <Maximize2 className="w-3.5 h-3.5" />
+                </button>
+                {onCopySlot && (
+                  <button
+                    onClick={() => onCopySlot('photo', selectedSlotIndex)}
+                    className="p-1.5 sm:p-1 hover:bg-studio-100 rounded-full transition-colors touch-manipulation"
+                    title="Copy Photo (Ctrl+C)"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {hasCopiedPhoto && onPasteToSlot && (
+                  <button
+                    onClick={() => onPasteToSlot(selectedSlotIndex)}
+                    className="p-1.5 sm:p-1 hover:bg-emerald-50 text-emerald-600 rounded-full transition-colors touch-manipulation"
+                    title="Paste Photo Here (Ctrl+V)"
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <div className="w-[1px] h-3.5 bg-studio-200 mx-0.5" />
+                {onRemovePhotoFromSlot && (
+                  <button
+                    onClick={() => onRemovePhotoFromSlot(selectedSlotIndex)}
+                    className="p-1.5 sm:p-1 hover:bg-red-50 text-red-500 hover:text-red-600 rounded-full transition-colors touch-manipulation"
+                    title="Remove Photo (Delete)"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {hasActiveSlot && interactionMode === 'frame' && (
+              <div className="flex items-center gap-1 bg-blue-600 text-white rounded-full px-2.5 py-1 shadow-md text-[11px] font-mono">
+                <Move className="w-3 h-3" />
+                <span>Frame #{selectedSlotIndex + 1}</span>
+                {onCopySlot && (
+                  <button
+                    onClick={() => onCopySlot('frame', selectedSlotIndex)}
+                    className="p-1 hover:bg-white/20 rounded-full transition-colors touch-manipulation"
+                    title="Copy Frame (Ctrl+C)"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {hasActiveOverride && onResetSlotOverride && (
+                  <button
+                    onClick={() => onResetSlotOverride(selectedSlotIndex)}
+                    className="p-1 hover:bg-white/20 rounded-full transition-colors touch-manipulation"
+                    title="Reset Frame Position & Size"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                {onDeleteFrame && (
+                  <button
+                    onClick={() => onDeleteFrame(selectedSlotIndex)}
+                    className="p-1 bg-red-500/80 hover:bg-red-600 rounded-full transition-colors touch-manipulation"
+                    title="Delete Frame (Delete)"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* Mobile Canvas Zoom Controls (outside image so it never overlaps strip) */}
+            <div className="flex sm:hidden items-center gap-0.5 bg-white/90 backdrop-blur-md px-2 py-1 rounded-full border border-studio-200 shadow-xs text-studio-700 text-xs">
+              <button
+                onClick={() => setZoomScale((prev) => Math.max(0.7, +(prev - 0.1).toFixed(1)))}
+                className="p-1 hover:text-studio-900 active:scale-95 transition-transform touch-manipulation"
+                title="Zoom out"
+              >
+                <ZoomOut className="w-3.5 h-3.5" />
+              </button>
+              <span className="font-mono text-[10px] px-1">{Math.round(zoomScale * 100)}%</span>
+              <button
+                onClick={() => setZoomScale((prev) => Math.min(2.0, +(prev + 0.1).toFixed(1)))}
+                className="p-1 hover:text-studio-900 active:scale-95 transition-transform touch-manipulation"
+                title="Zoom in"
+              >
+                <ZoomIn className="w-3.5 h-3.5" />
+              </button>
+              {zoomScale !== 1 && (
+                <button
+                  onClick={() => setZoomScale(1)}
+                  className="p-1 hover:text-studio-900 active:scale-95 transition-transform border-l border-studio-200 pl-1.5 ml-0.5 touch-manipulation"
+                  title="Reset zoom"
+                >
+                  <Maximize2 className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }
