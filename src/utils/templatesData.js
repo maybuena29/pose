@@ -13,7 +13,7 @@ export const PRINT_SIZES = [
     canvasWidth: 600,
     canvasHeight: 1800,
     aspectRatio: '1 / 3',
-    recommendedLayouts: ['strip_4', 'strip_3', 'strip_5']
+    recommendedLayouts: ['strip_4', 'strip_3', 'strip_5', 'receipt_strip', 'bookmark_strip', 'strip_4_wide', 'strip_4_film']
   },
   {
     id: 'photo_4x6',
@@ -24,7 +24,11 @@ export const PRINT_SIZES = [
     canvasWidth: 1200,
     canvasHeight: 1800,
     aspectRatio: '2 / 3',
-    recommendedLayouts: ['grid_4', 'double_strip_4', 'grid_6', 'single', 'duo_v', 'strip_3', 'collage_asymmetric', 'heart_collage', 'photocard_duo']
+    recommendedLayouts: [
+      'grid_4', 'double_strip_4', 'grid_6', 'single', 'duo_v', 'strip_3', 'collage_asymmetric', 'heart_collage', 'photocard_duo',
+      'newspaper_front', 'newspaper_classic', 'wanted_poster', 'magazine_spread', 'magazine_cover', 'digicam_ui',
+      'scrapbook_trio', 'scrapbook_layered_5', 'polaroid_overlap_4', 'postcard_collage', 'ticket_cinema', 'polaroid_duo', 'polaroid_trio', 'contact_sheet_6', 'contact_sheet_8'
+    ]
   },
   {
     id: 'square_4x4',
@@ -35,7 +39,7 @@ export const PRINT_SIZES = [
     canvasWidth: 1200,
     canvasHeight: 1200,
     aspectRatio: '1 / 1',
-    recommendedLayouts: ['grid_4', 'single', 'polaroid', 'duo_h', 'grid_9']
+    recommendedLayouts: ['grid_4', 'single', 'polaroid', 'grid_9']
   },
   {
     id: 'portrait_5x7',
@@ -46,18 +50,18 @@ export const PRINT_SIZES = [
     canvasWidth: 1500,
     canvasHeight: 2100,
     aspectRatio: '5 / 7',
-    recommendedLayouts: ['single', 'grid_6', 'grid_4', 'duo_v', 'heart_collage']
+    recommendedLayouts: ['single', 'grid_6', 'grid_4', 'duo_v', 'heart_collage', 'wanted_poster']
   },
   {
     id: 'cinema_wide',
-    name: '6 × 4 in (Landscape Letterbox)',
-    description: 'Cinematic widescreen stills',
+    name: '6 × 4 in (Landscape / Postcard)',
+    description: 'Cinematic widescreen & vintage postcards',
     widthInches: 6,
     heightInches: 4,
     canvasWidth: 1800,
     canvasHeight: 1200,
     aspectRatio: '3 / 2',
-    recommendedLayouts: ['cinema_wide', 'film_neg_strip', 'duo_h']
+    recommendedLayouts: ['cinema_wide', 'film_neg_strip', 'duo_h', 'postcard_airmail', 'postcard_duo', 'boarding_pass']
   },
   {
     id: 'sheet_a4',
@@ -246,7 +250,7 @@ export const LAYOUTS = [
     category: 'duo',
     slotsCount: 2,
     aspectRatio: '4 / 3',
-    defaultPrintSize: 'photo_4x6',
+    defaultPrintSize: 'cinema_wide',
     description: 'Side-by-side comparison or duo portraits',
     slots: [
       { x: 0.05, y: 0.06, w: 0.43, h: 0.76 },
@@ -543,6 +547,231 @@ export const LAYOUTS = [
       { x: 0.515, y: 0.555, w: 0.425, h: 0.335 }
     ],
     footerHeight: 0.085
+  },
+  // FILIPINO VINTAGE, NEWSPAPER, WANTED, RECEIPT & TICKET LAYOUTS
+  {
+    id: 'newspaper_front',
+    name: 'Newspaper Front Page',
+    category: 'editorial',
+    slotsCount: 3,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Vintage Manila chronicle broadsheet with woodcut headlines, 3 clippings, studio spotlight & press box',
+    slots: [
+      { x: 0.06, y: 0.252, w: 0.562, h: 0.285 },
+      { x: 0.06, y: 0.57, w: 0.27, h: 0.188 },
+      { x: 0.352, y: 0.57, w: 0.27, h: 0.188 }
+    ],
+    footerHeight: 0.18
+  },
+  {
+    id: 'newspaper_classic',
+    name: 'Manila Old Press Feature',
+    category: 'editorial',
+    slotsCount: 1,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Classic broadsheet edition with blackletter masthead, framed hero print & etched camera columns',
+    slots: [
+      { x: 0.06, y: 0.272, w: 0.455, h: 0.228 }
+    ],
+    footerHeight: 0.20
+  },
+  {
+    id: 'wanted_poster',
+    name: 'Wanted Poster',
+    category: 'vintage',
+    slotsCount: 1,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Charred Western reward poster with woodcut WANTED header, grunge frame & DEAD or ALIVE typography',
+    slots: [
+      { x: 0.235, y: 0.285, w: 0.53, h: 0.42 }
+    ],
+    footerHeight: 0.26
+  },
+  {
+    id: 'receipt_strip',
+    name: 'Receipt Photobooth',
+    category: 'booth',
+    slotsCount: 4,
+    aspectRatio: '1 / 3',
+    defaultPrintSize: 'strip_2x6',
+    description: 'Serrated thermal receipt strip with timestamp header, 4 shots & itemized thank-you footer',
+    slots: [
+      { x: 0.09, y: 0.145, w: 0.82, h: 0.17 },
+      { x: 0.09, y: 0.325, w: 0.82, h: 0.17 },
+      { x: 0.09, y: 0.505, w: 0.82, h: 0.17 },
+      { x: 0.09, y: 0.685, w: 0.82, h: 0.17 }
+    ],
+    footerHeight: 0.13
+  },
+  {
+    id: 'magazine_spread',
+    name: 'Atelier Fashion Cover',
+    category: 'editorial',
+    slotsCount: 3,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'High-fashion editorial layout with dramatic serif masthead, lead portrait & inset frames',
+    slots: [
+      { x: 0.06, y: 0.18, w: 0.88, h: 0.49 },
+      { x: 0.06, y: 0.69, w: 0.425, h: 0.21 },
+      { x: 0.515, y: 0.69, w: 0.425, h: 0.21 }
+    ],
+    footerHeight: 0.08
+  },
+  {
+    id: 'digicam_ui',
+    name: '2000s Digicam Screen',
+    category: 'social',
+    slotsCount: 4,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Silver metallic early-2000s digital camera LCD viewfinder with D-pad & shutter controls',
+    slots: [
+      { x: 0.11, y: 0.125, w: 0.38, h: 0.24 },
+      { x: 0.51, y: 0.125, w: 0.38, h: 0.24 },
+      { x: 0.11, y: 0.38, w: 0.38, h: 0.24 },
+      { x: 0.51, y: 0.38, w: 0.38, h: 0.24 }
+    ],
+    footerHeight: 0.12
+  },
+  // LAYERED SCRAPBOOK & OVERLAPPING POLAROIDS
+  {
+    id: 'scrapbook_trio',
+    name: 'Scrapbook Torn Trio',
+    category: 'collage',
+    slotsCount: 3,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Staggered tilted scrapbook prints with torn paper, clip & pressed-flower room',
+    slots: [
+      { x: 0.11, y: 0.05, w: 0.72, h: 0.27, rotate: -3 },
+      { x: 0.18, y: 0.33, w: 0.70, h: 0.26, rotate: 2.5 },
+      { x: 0.09, y: 0.60, w: 0.72, h: 0.27, rotate: -2 }
+    ],
+    footerHeight: 0.09
+  },
+  {
+    id: 'scrapbook_layered_5',
+    name: 'Layered Scrapbook Collage (5)',
+    category: 'collage',
+    slotsCount: 5,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Artisanal 5-window overlapping journal collage inspired by pressed flowers & film proofs',
+    slots: [
+      { x: 0.07, y: 0.055, w: 0.44, h: 0.28, rotate: -3 },
+      { x: 0.53, y: 0.075, w: 0.40, h: 0.34, rotate: 2 },
+      { x: 0.26, y: 0.31, w: 0.46, h: 0.26, rotate: 1.5 },
+      { x: 0.08, y: 0.56, w: 0.42, h: 0.29, rotate: -2 },
+      { x: 0.52, y: 0.59, w: 0.41, h: 0.27, rotate: 2.5 }
+    ],
+    footerHeight: 0.08
+  },
+  {
+    id: 'polaroid_overlap_4',
+    name: 'Overlapping Polaroid Stack',
+    category: 'collage',
+    slotsCount: 4,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Four candid instant prints layered casually across a textured tabletop spread',
+    slots: [
+      { x: 0.07, y: 0.05, w: 0.46, h: 0.37, rotate: -4 },
+      { x: 0.46, y: 0.08, w: 0.46, h: 0.37, rotate: 3.5 },
+      { x: 0.09, y: 0.44, w: 0.46, h: 0.37, rotate: 2.5 },
+      { x: 0.47, y: 0.47, w: 0.46, h: 0.37, rotate: -3 }
+    ],
+    footerHeight: 0.085
+  },
+  // POSTCARD & TICKET FORMATS
+  {
+    id: 'postcard_airmail',
+    name: 'Vintage Airmail Postcard',
+    category: 'collage',
+    slotsCount: 1,
+    aspectRatio: '3 / 2',
+    defaultPrintSize: 'cinema_wide',
+    description: 'Classic 6×4 physical postcard with hero photo left & airmail stamp/address lines right',
+    slots: [
+      { x: 0.05, y: 0.11, w: 0.49, h: 0.78 }
+    ],
+    footerHeight: 0.08
+  },
+  {
+    id: 'postcard_duo',
+    name: 'Travel Postcard Duo',
+    category: 'collage',
+    slotsCount: 2,
+    aspectRatio: '3 / 2',
+    defaultPrintSize: 'cinema_wide',
+    description: 'Two stacked memory snapshots on the left with stamped postal card notes on the right',
+    slots: [
+      { x: 0.05, y: 0.11, w: 0.46, h: 0.37 },
+      { x: 0.05, y: 0.52, w: 0.46, h: 0.37 }
+    ],
+    footerHeight: 0.08
+  },
+  {
+    id: 'postcard_collage',
+    name: 'Postcard Photo Collage (3)',
+    category: 'collage',
+    slotsCount: 3,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Vertical memory postcard with lead shot, two supporting frames & airmail postmark',
+    slots: [
+      { x: 0.07, y: 0.11, w: 0.86, h: 0.42 },
+      { x: 0.07, y: 0.555, w: 0.41, h: 0.25 },
+      { x: 0.52, y: 0.555, w: 0.41, h: 0.25 }
+    ],
+    footerHeight: 0.15
+  },
+  {
+    id: 'ticket_cinema',
+    name: 'Event & Cinema Ticket Stub',
+    category: 'classic',
+    slotsCount: 3,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Perforated ADMIT ONE vintage ticket strip with serial numbers & 3 memory frames',
+    slots: [
+      { x: 0.09, y: 0.145, w: 0.82, h: 0.21 },
+      { x: 0.09, y: 0.375, w: 0.82, h: 0.21 },
+      { x: 0.09, y: 0.605, w: 0.82, h: 0.21 }
+    ],
+    footerHeight: 0.13
+  },
+  {
+    id: 'boarding_pass',
+    name: 'Travel Boarding Pass',
+    category: 'classic',
+    slotsCount: 2,
+    aspectRatio: '3 / 2',
+    defaultPrintSize: 'cinema_wide',
+    description: 'Airline boarding pass photobooth with flight header, two trip snapshots & stub barcode',
+    slots: [
+      { x: 0.055, y: 0.23, w: 0.34, h: 0.58 },
+      { x: 0.415, y: 0.23, w: 0.34, h: 0.58 }
+    ],
+    footerHeight: 0.12
+  },
+  {
+    id: 'bookmark_strip',
+    name: 'Bookmark 3-Cut Strip',
+    category: 'booth',
+    slotsCount: 3,
+    aspectRatio: '1 / 3',
+    defaultPrintSize: 'strip_2x6',
+    description: 'Slim 2×6 keepsake bookmark strip with top eyelet hole & literary quote footer',
+    slots: [
+      { x: 0.08, y: 0.09, w: 0.84, h: 0.25 },
+      { x: 0.08, y: 0.36, w: 0.84, h: 0.25 },
+      { x: 0.08, y: 0.63, w: 0.84, h: 0.25 }
+    ],
+    footerHeight: 0.10
   }
 ];
 
@@ -574,3 +803,67 @@ export const STICKERS = [
   { id: 'stk_badge_haru', text: 'HARU MEMORY', label: 'Haru Memory', type: 'badge', bg: '#2D5A43', color: '#FAF9F6' },
   { id: 'stk_badge_vogue', text: 'EDITORIAL', label: 'Vogue Tag', type: 'badge', bg: '#000000', color: '#FFFFFF' },
 ];
+
+export const NEWSPAPER_COPY = {
+  front: {
+    captionMain: 'Fig. 1 — Headline Print Captured at POSE. Digital Studio.',
+    captionClippings: 'Fig. 2–3 — Same-Session Archival Booth Clippings • 300 DPI.',
+    boxScriptTitle: 'Free Studio',
+    boxBody: 'Zero account sign-up or cloud server upload needed. Shoot timed webcam bursts or load portraits privately on-device.',
+    rollIntro: 'Featured Optics — Classic twin-lens & 35mm film rolls inside POSE.:',
+    filmBullet: 'BULLETIN: 65+ PRESETS',
+    filmBody: 'MANILA — Grade portraits with Classic M, INS P, TOY F, ROL 3.5, 4008N, Digicam CCD, halation bloom & 90s color science rendered live across single cuts or full multi-frame broadsheets.',
+    footerTitle: 'POSE. STUDIO EDITIONS',
+    footerCol1: 'MANILA — POSE. Digital Self-Photo Studio brings tactile 4-cut booths, Manila broadsheets, thermal receipts, and archival travel postcards into one private workspace with live Canva-style snap guides, adjustable corner rounding, and precision frame crop controls built directly into your browser.',
+    footerCol2Title: 'IN TODAY\'S EDITION:',
+    footerCol2: '• 65+ Old Roll film & light-leak looks (Classic M, INS P, TOY F, 4008N, Digicam & VHS).  • Custom mastheads, ribbons, frames & curated studio stickers with keyboard Delete & snap.  • Print-ready 300 DPI lossless PNG, crisp JPG, instant PDF & full-bleed physical prints anytime.',
+    footerFigCaption: 'Fig. 4 — Archival Reel Camera',
+  },
+  classic: {
+    captionHero: 'Fig. 1 — Self-Portrait Plate • Manila Old Press Edition.',
+    storyP1: 'MANILA — POSE. Studio turns every browser into a tactile digital self-photo booth engineered around complete privacy. Capture timed countdown webcam bursts or import favorite studio portraits with zero server uploads, accounts, or watermarks.',
+    storyP2: 'Color-grade each portrait individually or apply authentic Classic M, INS P, TOY F, ROL 3.5, 4008N, Digicam CCD, and warm 90s Old Roll film palettes uniformly across your entire broadsheet with subtle archival halide grain.',
+    storyP3: 'Refine every composition smoothly using live Canva-style alignment guides, custom aspect ratios, rounded inner corners, adjustable gutter spacing, and expressive studio stickers that snap cleanly into place.',
+    storySubhead: 'PRINT DESK BRIEF • ZERO SIGN-IN REQUIRED',
+    storyP4: 'Every optical filter, exposure curve, custom caption, crop adjustment, and multi-layer sticker renders strictly inside your own device at crisp 300 DPI studio resolution—ensuring treasured moments look razor sharp on screen and at the print shop.',
+    storyP5: 'Switch effortlessly between portrait, strip, square, and postcard aspect presets without losing layout alignment, undo or redo multi-step tweaks freely, and lock in nostalgic newsprint toning with one click before exporting to paper.',
+    storyP6: 'Keep your favorite press templates pinned at the top of the gallery, toggle live date stamps or custom studio watermarks anytime, and save studio-grade keepsakes in seconds without leaving your browser.',
+    camerasBody: 'From authentic 35mm halide grain and direct Digicam flash to VHS scanlines and Manila broadsheets, POSE. Studio puts analog optical craft right in your hands.',
+    camerasSubhead: 'ANALOG OPTICS ARCHIVE',
+    camerasCaption: 'CLASSIC M • INS P • TOY F • 90S • VHS',
+    hotlineTitle: 'POSE. DESK',
+    hotlineCode: '100% PRIVATE',
+    hotlineSub: 'Client-Side • Zero Cloud Tracking',
+    hotlineBody: 'Every portrait, film preset roll, crop adjustment, and sticker layer renders locally right inside your own device—no cloud servers, mandatory accounts, or hidden tracking cookies, standing ready anytime at full 300 DPI print clarity.',
+    hotlineBody2: 'Start a timed solo booth session or import full-resolution photos straight from your roll; edit captions, apply archival grain, and print cleanly from any tab.',
+    rightFooterTitle: 'INSIDE THIS STUDIO ISSUE',
+    rightFooterBody: 'Switch seamlessly between Manila Press, Wanted Poster, Thermal Receipt, Airmail Postcard, Editorial Cover & 4-cut strip templates—each automatically matched to its authentic print aspect ratio so frames stay aligned.',
+    rightFooterBody2: 'Pin favorite templates, drag-reorder cuts between frames, step back through Undo/Redo history, and preview subtle film halation and sepia toning before committing your session to print.',
+    rightFooterBody3: 'Export lossless PNG, high-quality JPG, multi-cut PDF sheets, or send straight to a desktop printer in one click with true borderless margins and sharp blackletter typography.',
+    rightFooterBody4: 'Decorate broadsheets and photostrips with handpicked stamps, ribbons, and doodles that snap along smart guides and erase cleanly with a single press of the Delete key.',
+    bottomFolio: 'MANILA OLD PRESS • ARCHIVE 2026 • 300 DPI',
+  },
+};
+
+// Deterministic dry-brush grunge border specks for Wanted Poster frame (shared 1:1 by SVG preview & Canvas2D export)
+export const WANTED_GRUNGE_SPECKS = (() => {
+  const specks = [];
+  let s = 42197;
+  const rnd = () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+  ['top', 'bottom', 'left', 'right'].forEach((side) => {
+    for (let i = 0; i < 42; i++) {
+      specks.push({
+        side,
+        t: rnd(),
+        off: (rnd() - 0.35) * 0.036,
+        len: 0.015 + rnd() * 0.065,
+        thick: 0.008 + rnd() * 0.024,
+        alpha: 0.45 + rnd() * 0.52,
+      });
+    }
+  });
+  return specks;
+})();

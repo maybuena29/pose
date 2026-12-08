@@ -3,9 +3,10 @@ import {
   ZoomIn, ZoomOut, Maximize2, Move, RotateCw, RotateCcw, 
   Trash2, Plus, Crop, Copy, ClipboardPaste, ArrowUp, ArrowDown, RefreshCw
 } from 'lucide-react';
-import { LAYOUTS, THEMES } from '../utils/templatesData';
+import { LAYOUTS, THEMES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS } from '../utils/templatesData';
 import { buildCssFilter, PRESETS } from '../utils/imageProcessing';
 import { createTrackedBlobUrl } from '../utils/privacyUtils';
+import { NEWSPRINT_SPECKLES } from '../utils/newspaperArtwork';
 
 export default function CanvasWorkspace({
   layoutId = 'strip_4',
@@ -35,6 +36,8 @@ export default function CanvasWorkspace({
   showLogo = true,
   logoPosition = 'bottom',
   stickers = [],
+  selectedStickerId = null,
+  onSelectSticker = null,
   onUpdateSticker,
   onRemoveSticker,
   onDuplicateSticker,
@@ -52,12 +55,171 @@ export default function CanvasWorkspace({
   );
 
   const [zoomScale, setZoomScale] = useState(1);
-  const [activeStickerId, setActiveStickerId] = useState(null);
+  const [internalStickerId, setInternalStickerId] = useState(null);
+  const activeStickerId = onSelectSticker ? selectedStickerId : internalStickerId;
+  const setActiveStickerId = onSelectSticker || setInternalStickerId;
   const [containerWidth, setContainerWidth] = useState(360);
   const [containerHeight, setContainerHeight] = useState(540);
   const [croppedPreviews, setCroppedPreviews] = useState({});
   const [pixelatedPreviews, setPixelatedPreviews] = useState({});
   const [photoDimensions, setPhotoDimensions] = useState({});
+  const [alignGuides, setAlignGuides] = useState({
+    canvasX: null,
+    canvasY: null,
+    slotIndex: null,
+    slotCenterX: false,
+    slotCenterY: false,
+  });
+
+  // Canva-style soft, non-forced alignment helpers
+  const clearAlignGuides = () =>
+    setAlignGuides({ canvasX: null, canvasY: null, slotIndex: null, slotCenterX: false, slotCenterY: false });
+
+  const getAlignmentTargets = (excludeSlotIndex = null) => {
+    const xTargets = [0.5];
+    const yTargets = [0.5];
+    effectiveSlots.forEach((s, idx) => {
+      if (idx === excludeSlotIndex || s?.deleted) return;
+      xTargets.push(s.x, s.x + s.w / 2, s.x + s.w);
+      yTargets.push(s.y, s.y + s.h / 2, s.y + s.h);
+    });
+    return { xTargets, yTargets };
+  };
+
+  const snapFramePosition = (slotIndex, rawX, rawY, w, h) => {
+    const tol = 0.012;
+    const { xTargets, yTargets } = getAlignmentTargets(slotIndex);
+
+    let nx = rawX;
+    let ny = rawY;
+    let gx = null;
+    let gy = null;
+
+    let bestDx = tol;
+    xTargets.forEach((tx) => {
+      [
+        { val: rawX, apply: tx },
+        { val: rawX + w / 2, apply: tx - w / 2 },
+        { val: rawX + w, apply: tx - w },
+      ].forEach((cand) => {
+        const d = Math.abs(cand.val - tx);
+        if (d < bestDx) {
+          bestDx = d;
+          nx = Math.max(0, Math.min(1 - w, cand.apply));
+          gx = tx;
+        }
+      });
+    });
+
+    let bestDy = tol;
+    yTargets.forEach((ty) => {
+      [
+        { val: rawY, apply: ty },
+        { val: rawY + h / 2, apply: ty - h / 2 },
+        { val: rawY + h, apply: ty - h },
+      ].forEach((cand) => {
+        const d = Math.abs(cand.val - ty);
+        if (d < bestDy) {
+          bestDy = d;
+          ny = Math.max(0, Math.min(1 - h, cand.apply));
+          gy = ty;
+        }
+      });
+    });
+
+    return { nx, ny, gx, gy };
+  };
+
+  const snapFrameResize = (slotIndex, nx, ny, nw, nh, dir, minW, minH) => {
+    const tol = 0.012;
+    const { xTargets, yTargets } = getAlignmentTargets(slotIndex);
+    let rx = nx;
+    let ry = ny;
+    let rw = nw;
+    let rh = nh;
+    let gx = null;
+    let gy = null;
+
+    if (dir.includes('e')) {
+      let bestDx = tol;
+      xTargets.forEach((tx) => {
+        const d = Math.abs(nx + nw - tx);
+        if (d < bestDx && tx - nx >= minW && tx <= 1) {
+          bestDx = d;
+          rw = tx - nx;
+          gx = tx;
+        }
+      });
+    } else if (dir.includes('w')) {
+      let bestDx = tol;
+      const right = nx + nw;
+      xTargets.forEach((tx) => {
+        const d = Math.abs(nx - tx);
+        if (d < bestDx && right - tx >= minW && tx >= 0) {
+          bestDx = d;
+          rx = tx;
+          rw = right - tx;
+          gx = tx;
+        }
+      });
+    }
+
+    if (dir.includes('s')) {
+      let bestDy = tol;
+      yTargets.forEach((ty) => {
+        const d = Math.abs(ny + nh - ty);
+        if (d < bestDy && ty - ny >= minH && ty <= 1) {
+          bestDy = d;
+          rh = ty - ny;
+          gy = ty;
+        }
+      });
+    } else if (dir.includes('n')) {
+      let bestDy = tol;
+      const bottom = ny + nh;
+      yTargets.forEach((ty) => {
+        const d = Math.abs(ny - ty);
+        if (d < bestDy && bottom - ty >= minH && ty >= 0) {
+          bestDy = d;
+          ry = ty;
+          rh = bottom - ty;
+          gy = ty;
+        }
+      });
+    }
+
+    return { nx: rx, ny: ry, nw: rw, nh: rh, gx, gy };
+  };
+
+  const snapStickerPosition = (rawX, rawY) => {
+    const tol = 0.015;
+    const xTargets = [0.5];
+    const yTargets = [0.5];
+    effectiveSlots.forEach((s) => {
+      if (s?.deleted) return;
+      xTargets.push(s.x + s.w / 2);
+      yTargets.push(s.y + s.h / 2);
+    });
+    let nx = rawX;
+    let ny = rawY;
+    let gx = null;
+    let gy = null;
+    xTargets.forEach((tx) => {
+      if (Math.abs(rawX - tx) < tol) {
+        nx = tx;
+        gx = tx;
+      }
+    });
+    yTargets.forEach((ty) => {
+      if (Math.abs(rawY - ty) < tol) {
+        ny = ty;
+        gy = ty;
+      }
+    });
+    return { nx, ny, gx, gy };
+  };
+
+  const snapPanCenter = (val) => (Math.abs(val) <= 2.5 ? 0 : val);
 
   // Track exact rendered width of composition container so preview & 300 DPI export scale identically
   useEffect(() => {
@@ -306,8 +468,10 @@ export default function CanvasWorkspace({
       const t0 = e.touches[0];
       const dx = (t0.clientX - g.startX) / g.containerW;
       const dy = (t0.clientY - g.startY) / g.containerH;
-      const nx = Math.max(0, Math.min(1 - g.slotW, g.initSlotX + dx));
-      const ny = Math.max(0, Math.min(1 - g.slotH, g.initSlotY + dy));
+      const rawX = Math.max(0, Math.min(1 - g.slotW, g.initSlotX + dx));
+      const rawY = Math.max(0, Math.min(1 - g.slotH, g.initSlotY + dy));
+      const { nx, ny, gx, gy } = snapFramePosition(slotIndex, rawX, rawY, g.slotW, g.slotH);
+      setAlignGuides({ canvasX: gx, canvasY: gy, slotIndex: null, slotCenterX: false, slotCenterY: false });
       onUpdateSlotOverride?.(slotIndex, { x: nx, y: ny });
     } else if (g.mode === 'touch_pan' && e.touches.length === 1) {
       const t0 = e.touches[0];
@@ -316,8 +480,17 @@ export default function CanvasWorkspace({
 
       const deltaPanX = (dx / (g.slotW || 200)) * 100;
       const deltaPanY = (dy / (g.slotH || 200)) * 100;
-      const newPanX = Math.round(Math.max(-80, Math.min(80, g.initPanX + deltaPanX)));
-      const newPanY = Math.round(Math.max(-80, Math.min(80, g.initPanY + deltaPanY)));
+      const rawPanX = Math.round(Math.max(-80, Math.min(80, g.initPanX + deltaPanX)));
+      const rawPanY = Math.round(Math.max(-80, Math.min(80, g.initPanY + deltaPanY)));
+      const newPanX = snapPanCenter(rawPanX);
+      const newPanY = snapPanCenter(rawPanY);
+      setAlignGuides({
+        canvasX: null,
+        canvasY: null,
+        slotIndex,
+        slotCenterX: newPanX === 0,
+        slotCenterY: newPanY === 0,
+      });
 
       if (onUpdatePhotoAdjustment) {
         onUpdatePhotoAdjustment(slotIndex, {
@@ -329,6 +502,7 @@ export default function CanvasWorkspace({
   };
 
   const handleSlotTouchEnd = () => {
+    clearAlignGuides();
     if (gestureRef.current.activeSlot !== null) {
       gestureRef.current = {
         activeSlot: null,
@@ -365,13 +539,16 @@ export default function CanvasWorkspace({
       const onMove = (moveEvt) => {
         const dx = (moveEvt.clientX - startX) / cW;
         const dy = (moveEvt.clientY - startY) / cH;
-        const nx = Math.max(0, Math.min(1 - slot.w, slot.x + dx));
-        const ny = Math.max(0, Math.min(1 - slot.h, slot.y + dy));
+        const rawX = Math.max(0, Math.min(1 - slot.w, slot.x + dx));
+        const rawY = Math.max(0, Math.min(1 - slot.h, slot.y + dy));
+        const { nx, ny, gx, gy } = snapFramePosition(slotIndex, rawX, rawY, slot.w, slot.h);
+        setAlignGuides({ canvasX: gx, canvasY: gy, slotIndex: null, slotCenterX: false, slotCenterY: false });
         onUpdateSlotOverride?.(slotIndex, { x: nx, y: ny });
       };
       const onUp = () => {
         window.removeEventListener('mousemove', onMove);
         window.removeEventListener('mouseup', onUp);
+        clearAlignGuides();
         setIsDraggingNow(false);
       };
       window.addEventListener('mousemove', onMove);
@@ -404,14 +581,24 @@ export default function CanvasWorkspace({
       const dy = moveEvt.clientY - gestureRef.current.startY;
       const deltaPanX = (dx / (gestureRef.current.slotW || 200)) * 100;
       const deltaPanY = (dy / (gestureRef.current.slotH || 200)) * 100;
-      const newPanX = Math.round(Math.max(-80, Math.min(80, gestureRef.current.initPanX + deltaPanX)));
-      const newPanY = Math.round(Math.max(-80, Math.min(80, gestureRef.current.initPanY + deltaPanY)));
+      const rawPanX = Math.round(Math.max(-80, Math.min(80, gestureRef.current.initPanX + deltaPanX)));
+      const rawPanY = Math.round(Math.max(-80, Math.min(80, gestureRef.current.initPanY + deltaPanY)));
+      const newPanX = snapPanCenter(rawPanX);
+      const newPanY = snapPanCenter(rawPanY);
+      setAlignGuides({
+        canvasX: null,
+        canvasY: null,
+        slotIndex,
+        slotCenterX: newPanX === 0,
+        slotCenterY: newPanY === 0,
+      });
       onUpdatePhotoAdjustment?.(slotIndex, { panX: newPanX, panY: newPanY });
     };
 
     const onMouseUp = () => {
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
+      clearAlignGuides();
       gestureRef.current = { activeSlot: null, mode: null };
       setIsDraggingNow(false);
     };
@@ -471,10 +658,19 @@ export default function CanvasWorkspace({
         ny = clampedY;
       }
 
-      onUpdateSlotOverride?.(slotIndex, { x: nx, y: ny, w: nw, h: nh });
+      const snapped = snapFrameResize(slotIndex, nx, ny, nw, nh, dir, minW, minH);
+      setAlignGuides({
+        canvasX: snapped.gx,
+        canvasY: snapped.gy,
+        slotIndex: null,
+        slotCenterX: false,
+        slotCenterY: false,
+      });
+      onUpdateSlotOverride?.(slotIndex, { x: snapped.nx, y: snapped.ny, w: snapped.nw, h: snapped.nh });
     };
 
     const onUp = () => {
+      clearAlignGuides();
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
@@ -585,6 +781,7 @@ export default function CanvasWorkspace({
     if (e.target.closest('[data-sticker-control]')) return;
     e.stopPropagation();
     setActiveStickerId(stk.id);
+    onSelectSlot?.(null);
 
     const rect = containerRef.current?.getBoundingClientRect();
     const containerW = rect ? rect.width : 400;
@@ -615,11 +812,13 @@ export default function CanvasWorkspace({
     const deltaX = dx / dragRef.current.containerW;
     const deltaY = dy / dragRef.current.containerH;
 
-    const newX = Math.max(0.04, Math.min(0.96, dragRef.current.initStkX + deltaX));
-    const newY = Math.max(0.04, Math.min(0.96, dragRef.current.initStkY + deltaY));
+    const rawX = Math.max(0.04, Math.min(0.96, dragRef.current.initStkX + deltaX));
+    const rawY = Math.max(0.04, Math.min(0.96, dragRef.current.initStkY + deltaY));
+    const { nx, ny, gx, gy } = snapStickerPosition(rawX, rawY);
+    setAlignGuides({ canvasX: gx, canvasY: gy, slotIndex: null, slotCenterX: false, slotCenterY: false });
 
     if (onUpdateSticker) {
-      onUpdateSticker(stkId, { x: newX, y: newY });
+      onUpdateSticker(stkId, { x: nx, y: ny });
     }
   };
 
@@ -627,6 +826,7 @@ export default function CanvasWorkspace({
     if (dragRef.current.type === 'sticker') {
       try { e.currentTarget.releasePointerCapture(e.pointerId); } catch (err) {}
       dragRef.current.type = null;
+      clearAlignGuides();
       setIsDraggingNow(false);
     }
   };
@@ -671,6 +871,8 @@ export default function CanvasWorkspace({
       case 'strip_4_film':
       case 'strip_3':
       case 'strip_5':
+      case 'receipt_strip':
+      case 'bookmark_strip':
         return { aspectRatio: layout.aspectRatio || '1 / 3', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
       case 'ig_story_single':
       case 'ig_story_3':
@@ -692,6 +894,16 @@ export default function CanvasWorkspace({
       case 'collage_asymmetric':
       case 'heart_collage':
       case 'photocard_duo':
+      case 'newspaper_front':
+      case 'newspaper_classic':
+      case 'wanted_poster':
+      case 'magazine_spread':
+      case 'digicam_ui':
+      case 'scrapbook_trio':
+      case 'scrapbook_layered_5':
+      case 'polaroid_overlap_4':
+      case 'postcard_collage':
+      case 'ticket_cinema':
         return { aspectRatio: '2 / 3', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
       case 'polaroid':
       case 'grid_9':
@@ -700,6 +912,9 @@ export default function CanvasWorkspace({
         return { aspectRatio: '4 / 3', width: `${Math.round(576 * zoomScale)}px`, maxWidth: maxW, maxHeight: scaledH, flexShrink: 0 };
       case 'cinema_wide':
       case 'postcard_multi':
+      case 'postcard_airmail':
+      case 'postcard_duo':
+      case 'boarding_pass':
         return { aspectRatio: '3 / 2', width: `${Math.round(576 * zoomScale)}px`, maxWidth: maxW, maxHeight: scaledH, flexShrink: 0 };
       default:
         return { aspectRatio: layout.aspectRatio || '2 / 3', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
@@ -918,6 +1133,7 @@ export default function CanvasWorkspace({
                   top: `${slot.y * 100}%`,
                   width: `${slot.w * 100}%`,
                   height: `${slot.h * 100}%`,
+                  transform: slot.rotate ? `rotate(${slot.rotate}deg)` : undefined,
                   borderRadius: `${scaledRadius}px`,
                   backgroundColor: theme.frameColor || '#FFFFFF',
                   borderColor: dragOverSlot === index
@@ -1712,13 +1928,911 @@ export default function CanvasWorkspace({
                   );
                 }
 
+                if (theme.overlayType === 'torn_paper') {
+                  return (
+                    <React.Fragment key={`ov-${sIdx}`}>
+                      <div
+                        style={{
+                          left: `${leftPct + widthPct * 0.72}%`,
+                          top: `calc(${topPct}% - 5px)`,
+                          width: `${Math.max(20, Math.round(containerWidth * 0.12))}px`,
+                          height: `${Math.max(8, Math.round(containerWidth * 0.036))}px`,
+                          backgroundColor: sIdx % 2 === 0 ? 'rgba(244, 157, 184, 0.75)' : 'rgba(235, 219, 185, 0.85)',
+                          transform: `rotate(${sIdx % 2 === 0 ? 18 : -16}deg)`,
+                        }}
+                        className="absolute border-x border-black/10 shadow-2xs"
+                      />
+                      {sIdx === 0 && (
+                        <div
+                          style={{
+                            left: `${leftPct + 6}%`,
+                            top: `calc(${topPct}% - 8px)`,
+                            width: `${Math.max(8, Math.round(containerWidth * 0.03))}px`,
+                            height: `${Math.max(18, Math.round(containerWidth * 0.075))}px`,
+                          }}
+                          className="absolute rounded-full border-2 border-[#8C6D46] opacity-85"
+                        />
+                      )}
+                    </React.Fragment>
+                  );
+                }
+
+                if (theme.overlayType === 'pressed_flowers') {
+                  const flSize = Math.max(18, Math.round(containerWidth * 0.085));
+                  return (
+                    <svg
+                      key={`ov-${sIdx}`}
+                      style={{
+                        left: sIdx % 2 === 0 ? `${leftPct}%` : `${leftPct + widthPct}%`,
+                        top: `${topPct + heightPct * 0.85}%`,
+                        width: `${flSize}px`,
+                        height: `${flSize}px`,
+                        transform: 'translate(-50%, -50%)',
+                      }}
+                      className="absolute drop-shadow-xs"
+                      viewBox="0 0 80 80"
+                    >
+                      <g fill="#FFFDF7" stroke="#D6CFC2" strokeWidth="1.5">
+                        <ellipse cx="40" cy="18" rx="8" ry="14" />
+                        <ellipse cx="40" cy="62" rx="8" ry="14" />
+                        <ellipse cx="18" cy="40" rx="14" ry="8" />
+                        <ellipse cx="62" cy="40" rx="14" ry="8" />
+                      </g>
+                      <circle cx="40" cy="40" r="10" fill="#EAB308" />
+                    </svg>
+                  );
+                }
+
+                if (theme.overlayType === 'lace_ribbon' && sIdx === 0) {
+                  const bowW = Math.max(36, Math.round(containerWidth * 0.22));
+                  return (
+                    <svg
+                      key={`ov-bow-${sIdx}`}
+                      style={{
+                        left: '50%',
+                        top: `${Math.max(1.5, topPct * 0.5)}%`,
+                        width: `${bowW}px`,
+                        height: `${Math.round(bowW * 0.6)}px`,
+                        transform: 'translate(-50%, -15%)',
+                      }}
+                      className="absolute drop-shadow-xs"
+                      viewBox="0 0 120 72"
+                    >
+                      <path d="M60 32 C30 8, 8 14, 16 36 C24 48, 46 38, 60 34 Z" fill="#F9A8D4" stroke="#DB2777" strokeWidth="2" />
+                      <path d="M60 32 C90 8, 112 14, 104 36 C96 48, 74 38, 60 34 Z" fill="#F9A8D4" stroke="#DB2777" strokeWidth="2" />
+                      <path d="M54 36 L38 66 L50 61 L60 38 Z" fill="#F472B6" stroke="#DB2777" strokeWidth="1.5" />
+                      <path d="M66 36 L82 66 L70 61 L60 38 Z" fill="#F472B6" stroke="#DB2777" strokeWidth="1.5" />
+                      <circle cx="60" cy="34" r="6" fill="#FFFDF9" stroke="#DB2777" strokeWidth="2" />
+                    </svg>
+                  );
+                }
+
                 return null;
               })}
             </div>
           )}
+
+          {/* Container-level Overlay Chrome (Airmail Stripes, Banderitas, Y2K Sparkles) */}
+          {theme.overlayType === 'airmail_border' && (
+            <div className="absolute inset-0 pointer-events-none z-25 flex flex-col justify-between">
+              <div
+                style={{
+                  height: `${Math.max(5, Math.round(containerHeight * 0.018))}px`,
+                  backgroundImage: 'repeating-linear-gradient(125deg, #B83A3A 0px, #B83A3A 10px, transparent 10px, transparent 18px, #1E3A5F 18px, #1E3A5F 28px, transparent 28px, transparent 36px)',
+                }}
+              />
+              <div
+                style={{
+                  height: `${Math.max(5, Math.round(containerHeight * 0.018))}px`,
+                  backgroundImage: 'repeating-linear-gradient(125deg, #B83A3A 0px, #B83A3A 10px, transparent 10px, transparent 18px, #1E3A5F 18px, #1E3A5F 28px, transparent 28px, transparent 36px)',
+                }}
+              />
+            </div>
+          )}
+
+          {theme.overlayType === 'banderitas' && (
+            <div className="absolute inset-x-0 top-0 pointer-events-none z-25 flex justify-between px-1">
+              {['#DC2626', '#2563EB', '#FACC15', '#16A34A', '#EC4899', '#DC2626', '#2563EB', '#FACC15', '#16A34A'].map((c, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    width: 0,
+                    height: 0,
+                    borderLeft: `${Math.max(6, Math.round(containerWidth * 0.042))}px solid transparent`,
+                    borderRight: `${Math.max(6, Math.round(containerWidth * 0.042))}px solid transparent`,
+                    borderTop: `${Math.max(10, Math.round(containerWidth * 0.07))}px solid ${c}`,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Specialized Template Variant Layouts (Newspaper, Wanted, Receipt, Postcard, Editorial Cover, Digicam, Ticket) */}
+          {(() => {
+            const variant = theme.templateVariant;
+            if (!variant) return null;
+            const tplMeta = { ...(theme.templateMeta || {}), ...(customTheme.templateMeta || {}) };
+            const inkColor = theme.textColor || '#141413';
+            const mutedColor = theme.accentColor || '#6E6456';
+            const refW = containerWidth;
+
+            if (variant === 'newspaper') {
+              const paperTone = theme.bgColor || '#DFCCA4';
+              const isClassic = layout.id === 'newspaper_classic';
+              const isFront = layout.id === 'newspaper_front';
+              const slotFrameGap = `${Math.max(2, Math.round(refW * 0.006))}px`;
+
+              return (
+                <div className="absolute inset-0 pointer-events-none z-15 overflow-hidden" style={{ color: inkColor }}>
+                  {/* Authentic Aged Newsprint Patina + Ink Fiber Speckles */}
+                  <div
+                    className="absolute inset-0 opacity-35 mix-blend-multiply"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at 20% 24%, rgba(162,130,82,0.28) 0%, transparent 42%), radial-gradient(ellipse at 80% 78%, rgba(154,120,72,0.34) 0%, transparent 48%), linear-gradient(180deg, rgba(110,85,50,0.08) 0%, transparent 15%, transparent 85%, rgba(110,85,50,0.1) 100%)',
+                    }}
+                  />
+                  <svg className="absolute inset-0 w-full h-full pointer-events-none opacity-85" viewBox="0 0 100 150" preserveAspectRatio="none">
+                    {NEWSPRINT_SPECKLES.map((pt, idx) => (
+                      <circle key={idx} cx={pt.x * 100} cy={pt.y * 150} r={pt.r * 100} fill={inkColor} opacity={pt.alpha} />
+                    ))}
+                  </svg>
+
+                  {/* Double-Ruled Broadsheet Etched Frame around active photo slots */}
+                  {effectiveSlots.map((slot, idx) => (
+                    <div
+                      key={`np-slot-frame-${idx}`}
+                      style={{
+                        left: `calc(${slot.x * 100}% - ${slotFrameGap})`,
+                        top: `calc(${slot.y * 100}% - ${slotFrameGap})`,
+                        width: `calc(${slot.w * 100}% + ${slotFrameGap} * 2)`,
+                        height: `calc(${slot.h * 100}% + ${slotFrameGap} * 2)`,
+                        borderColor: inkColor,
+                        borderWidth: `${Math.max(1.2, Math.round(refW * 0.0032))}px`,
+                        padding: `${Math.max(1, Math.round(refW * 0.0028))}px`,
+                      }}
+                      className="absolute border pointer-events-none"
+                    >
+                      <div style={{ borderColor: inkColor }} className="w-full h-full border opacity-80" />
+                    </div>
+                  ))}
+
+                  {/* TOP BROADSHEET HEADER */}
+                  {isClassic ? (
+                    <div
+                      style={{ height: '20.5%', color: inkColor }}
+                      className="absolute inset-x-0 top-0 px-[6%] pt-[2.8%] flex flex-col justify-end overflow-hidden"
+                    >
+                      <div
+                        style={{ fontSize: `${(refW * 0.106).toFixed(2)}px` }}
+                        className="font-blackletter text-center leading-none tracking-normal truncate pb-[2.2%]"
+                      >
+                        {tplMeta.masthead || 'Manila Old Press'}
+                      </div>
+                      <div style={{ borderColor: inkColor }} className="border-t-2 pt-[1.1%]">
+                        <div
+                          style={{ fontSize: `${(refW * 0.021).toFixed(2)}px`, borderColor: inkColor }}
+                          className="flex justify-between items-center font-serif font-bold uppercase tracking-wider border-b pb-[1.1%]"
+                        >
+                          <span className="truncate">{tplMeta.subheadline || 'POSE. DIGITAL SELF-PHOTO STUDIO'}</span>
+                          <span className="flex-shrink-0 pl-2">{userDate}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div
+                      style={{ height: '23.4%', color: inkColor }}
+                      className="absolute inset-x-0 top-0 px-[6%] pt-[2.6%] flex flex-col justify-between overflow-hidden"
+                    >
+                      <div style={{ borderColor: inkColor }} className="border-t-2 pt-[1.1%]">
+                        <div
+                          style={{ fontSize: `${(refW * 0.02).toFixed(2)}px`, borderColor: inkColor }}
+                          className="flex justify-between items-center font-serif font-bold uppercase tracking-wider border-b pb-[1.1%]"
+                        >
+                          <span className="truncate">{tplMeta.subheadline || 'VOL. CXXVII • POSE. DIGITAL STUDIO'}</span>
+                          <span className="flex-shrink-0 pl-2">{userDate}</span>
+                        </div>
+                      </div>
+                      <div
+                        style={{ fontSize: `${(refW * 0.088).toFixed(2)}px` }}
+                        className="font-blackletter text-center leading-none tracking-normal truncate"
+                      >
+                        {tplMeta.masthead || 'The Manila Chronicle'}
+                      </div>
+                      <div style={{ borderColor: inkColor }} className="border-y-2 py-[1%] text-center">
+                        <div
+                          style={{ fontSize: `${(refW * 0.054).toFixed(2)}px` }}
+                          className="font-woodcut uppercase tracking-wide leading-none truncate"
+                        >
+                          {tplMeta.headline || userCaption || 'SEIZE THE MOMENT'}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* REFERENCE-1 BROADSHEET FRONT PAGE (manila_chronicle / newspaper_front) */}
+                  {isFront && (
+                    <>
+                      {/* Italic Newspaper Photo Captions beneath main plate & strip clippings */}
+                      <div
+                        style={{
+                          left: '6%',
+                          top: '54.3%',
+                          width: '56.2%',
+                          color: inkColor,
+                          fontSize: `${(refW * 0.0138).toFixed(2)}px`,
+                        }}
+                        className="absolute font-serif italic opacity-85 truncate text-left"
+                      >
+                        {NEWSPAPER_COPY.front.captionMain}
+                      </div>
+                      <div
+                        style={{
+                          left: '6%',
+                          top: '76.4%',
+                          width: '56.2%',
+                          color: inkColor,
+                          fontSize: `${(refW * 0.0138).toFixed(2)}px`,
+                        }}
+                        className="absolute font-serif italic opacity-85 truncate text-left"
+                      >
+                        {NEWSPAPER_COPY.front.captionClippings}
+                      </div>
+
+                      {/* Hairline Vertical Column Gutter Divider */}
+                      <div
+                        style={{ left: '63.8%', top: '25%', height: '53.2%', borderColor: inkColor }}
+                        className="absolute border-l opacity-75"
+                      />
+
+                      {/* Right Column: Dark Ink Script Box + Old Roll Feature + Etched Bellows Camera */}
+                      <div
+                        style={{ left: '65.2%', top: '25%', width: '28.8%', height: '53.2%', color: inkColor }}
+                        className="absolute flex flex-col justify-between overflow-hidden text-left"
+                      >
+                        {/* Dark Ink Script Callout Box ("Free Studio") */}
+                        <div style={{ backgroundColor: inkColor, borderColor: inkColor }} className="p-[2.6%] border-2 flex-shrink-0">
+                          <div style={{ borderColor: paperTone, color: paperTone }} className="border p-[5%] text-center space-y-[2%]">
+                            <div style={{ fontSize: `${(refW * 0.05).toFixed(2)}px` }} className="font-script leading-none">
+                              {NEWSPAPER_COPY.front.boxScriptTitle}
+                            </div>
+                            <p style={{ fontSize: `${(refW * 0.0145).toFixed(2)}px` }} className="font-serif leading-[1.24] text-left opacity-95">
+                              {NEWSPAPER_COPY.front.boxBody}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Old Roll Column Story + Real Transparent Rolleiflex Camera Print */}
+                        <div className="flex-1 flex flex-col gap-[2%] pt-[2.5%] overflow-hidden">
+                          <div
+                            style={{ fontSize: `${(refW * 0.0195).toFixed(2)}px`, borderColor: inkColor }}
+                            className="font-woodcut uppercase tracking-tight leading-tight border-b pb-[1.5%]"
+                          >
+                            {tplMeta.locationText || 'OLD ROLL FILM'}
+                          </div>
+                          <p style={{ fontSize: `${(refW * 0.0124).toFixed(2)}px` }} className="font-serif italic leading-[1.15] opacity-85 pt-[1%]">
+                            {NEWSPAPER_COPY.front.rollIntro}
+                          </p>
+                          <img
+                            src="/assets/newspaper/rolleiflex-camera.png"
+                            alt="Vintage Rolleiflex twin-lens camera"
+                            style={{ filter: 'contrast(1.06) sepia(0.14)' }}
+                            className="w-[74%] max-h-[38%] mx-auto object-contain mix-blend-multiply opacity-[0.92] flex-shrink-0 my-auto"
+                          />
+                          <div className="space-y-[1.5%]">
+                            <div
+                              style={{ fontSize: `${(refW * 0.0122).toFixed(2)}px`, borderColor: inkColor }}
+                              className="font-mono font-bold uppercase tracking-wider border-t pt-[1.5%] opacity-85 truncate"
+                            >
+                              {NEWSPAPER_COPY.front.filmBullet}
+                            </div>
+                            <p style={{ fontSize: `${(refW * 0.0126).toFixed(2)}px` }} className="font-serif leading-[1.16] text-justify opacity-92">
+                              {NEWSPAPER_COPY.front.filmBody}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Bottom Double-Bordered Broadsheet Feature Box ("POSE. STUDIO EDITIONS" + Movie Camera) */}
+                      <div
+                        style={{
+                          left: '6%',
+                          top: '79.6%',
+                          width: '88%',
+                          height: '17%',
+                          borderColor: inkColor,
+                          color: inkColor,
+                        }}
+                        className="absolute border-2 p-[0.55%] overflow-hidden"
+                      >
+                        <div style={{ borderColor: inkColor }} className="w-full h-full border px-[2.2%] py-[1.4%] flex items-center justify-between gap-[2.2%]">
+                          <div className="flex-1 flex flex-col gap-[2%] h-full overflow-hidden text-left">
+                            <div
+                              style={{ fontSize: `${(refW * 0.028).toFixed(2)}px`, borderColor: inkColor }}
+                              className="font-woodcut uppercase tracking-wide leading-none truncate border-b pb-[1.2%]"
+                            >
+                              {NEWSPAPER_COPY.front.footerTitle}
+                            </div>
+                            <div style={{ fontSize: `${(refW * 0.0118).toFixed(2)}px` }} className="grid grid-cols-2 gap-[3%] font-serif leading-[1.14] opacity-92 pt-[0.5%]">
+                              <p className="text-justify">{NEWSPAPER_COPY.front.footerCol1}</p>
+                              <div className="text-left space-y-[1.5%]">
+                                <div style={{ fontSize: `${(refW * 0.0108).toFixed(2)}px` }} className="font-mono font-bold uppercase tracking-wider">
+                                  {NEWSPAPER_COPY.front.footerCol2Title}
+                                </div>
+                                <p className="text-justify">{NEWSPAPER_COPY.front.footerCol2}</p>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="w-[23%] h-full flex flex-col items-center justify-between flex-shrink-0 py-[0.5%]">
+                            <img
+                              src="/assets/newspaper/movie-camera.png"
+                              alt="Vintage twin-reel motion picture camera"
+                              style={{ filter: 'contrast(1.06) sepia(0.14)' }}
+                              className="w-full h-[84%] object-contain mix-blend-multiply opacity-[0.92]"
+                            />
+                            <span style={{ fontSize: `${(refW * 0.0108).toFixed(2)}px` }} className="font-serif italic opacity-80 truncate max-w-full leading-none">
+                              {NEWSPAPER_COPY.front.footerFigCaption}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* REFERENCE-2 CLASSIC BROADSHEET (manila_old_press / newspaper_classic) */}
+                  {isClassic && (
+                    <>
+                      {/* Vertical Gutter Divider Rule between Left and Right Press Columns */}
+                      <div
+                        style={{ left: '53%', top: '22%', height: '74%', borderColor: inkColor }}
+                        className="absolute border-l opacity-60"
+                      />
+
+                      {/* Left Column: Unclipped Woodcut Headline -> Double-Framed Photo -> Italic Caption -> Drop Cap Dense Story -> Rotary Phone Box */}
+                      <div style={{ left: '6%', top: '22%', width: '45.5%', color: inkColor }} className="absolute text-left overflow-hidden">
+                        <div style={{ fontSize: `${(refW * 0.0315).toFixed(2)}px` }} className="font-woodcut uppercase tracking-tight leading-none truncate">
+                          {tplMeta.headline || userCaption || 'SEIZE THE MOMENT'}
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          left: '6%',
+                          top: '50.6%',
+                          width: '45.5%',
+                          color: inkColor,
+                          fontSize: `${(refW * 0.0132).toFixed(2)}px`,
+                        }}
+                        className="absolute font-serif italic opacity-85 truncate text-left"
+                      >
+                        {NEWSPAPER_COPY.classic.captionHero}
+                      </div>
+
+                      <div
+                        style={{
+                          left: '6%',
+                          top: '53%',
+                          width: '45.5%',
+                          height: '25.2%',
+                          color: inkColor,
+                          fontSize: `${(refW * 0.0114).toFixed(2)}px`,
+                        }}
+                        className="absolute font-serif leading-[1.11] text-justify flex flex-col gap-[1.4%] overflow-hidden opacity-92"
+                      >
+                        <div className="space-y-[1.2%]">
+                          <p>
+                            <span
+                              style={{ fontSize: `${(refW * 0.0285).toFixed(2)}px` }}
+                              className="float-left font-black leading-[0.82] pr-[1.5%] pt-[0.4%]"
+                            >
+                              {NEWSPAPER_COPY.classic.storyP1.charAt(0)}
+                            </span>
+                            {NEWSPAPER_COPY.classic.storyP1.slice(1)}
+                          </p>
+                          <p>{NEWSPAPER_COPY.classic.storyP2}</p>
+                          <p>{NEWSPAPER_COPY.classic.storyP3}</p>
+                        </div>
+                        <div style={{ borderColor: inkColor }} className="border-t pt-[1.2%] space-y-[1%]">
+                          <div style={{ fontSize: `${(refW * 0.0108).toFixed(2)}px` }} className="font-mono font-bold uppercase tracking-wider opacity-85">
+                            {NEWSPAPER_COPY.classic.storySubhead}
+                          </div>
+                          <p>{NEWSPAPER_COPY.classic.storyP4}</p>
+                          <p>{NEWSPAPER_COPY.classic.storyP5}</p>
+                          <p>{NEWSPAPER_COPY.classic.storyP6}</p>
+                        </div>
+                      </div>
+
+                      {/* Bottom-Left Double-Bordered Real Rotary Telephone + POSE. DESK */}
+                      <div
+                        style={{ left: '6%', top: '79.2%', width: '45.5%', height: '16.5%', color: inkColor }}
+                        className="absolute flex items-stretch gap-[3.5%] overflow-hidden text-left"
+                      >
+                        <div style={{ borderColor: inkColor }} className="w-[38%] h-full border-2 p-[1.8%] flex-shrink-0">
+                          <div style={{ borderColor: inkColor }} className="w-full h-full border flex items-center justify-center p-[3%]">
+                            <img
+                              src="/assets/newspaper/rotary-phone.png"
+                              alt="Vintage rotary dial telephone"
+                              style={{ filter: 'contrast(1.06) sepia(0.14)' }}
+                              className="w-full h-full object-contain mix-blend-multiply opacity-[0.92]"
+                            />
+                          </div>
+                        </div>
+                        <div className="flex-1 flex flex-col gap-[1.6%] overflow-hidden py-[0.3%]">
+                          <div>
+                            <div style={{ fontSize: `${(refW * 0.0205).toFixed(2)}px` }} className="font-woodcut uppercase leading-tight truncate">
+                              {NEWSPAPER_COPY.classic.hotlineTitle}
+                            </div>
+                            <div style={{ fontSize: `${(refW * 0.0175).toFixed(2)}px` }} className="font-serif font-extrabold leading-tight">
+                              {NEWSPAPER_COPY.classic.hotlineCode}
+                            </div>
+                            <div style={{ fontSize: `${(refW * 0.0108).toFixed(2)}px`, borderColor: inkColor }} className="font-mono font-semibold opacity-80 border-b border-dashed pb-[1%]">
+                              {NEWSPAPER_COPY.classic.hotlineSub}
+                            </div>
+                          </div>
+                          <div style={{ fontSize: `${(refW * 0.0110).toFixed(2)}px` }} className="font-serif leading-[1.11] text-justify opacity-92 space-y-[2%]">
+                            <p>{NEWSPAPER_COPY.classic.hotlineBody}</p>
+                            <p>{NEWSPAPER_COPY.classic.hotlineBody2}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Right Column: Tall Double-Bordered "CAMERAS..." Box + Tripod Cinema Camera + Specs Strip */}
+                      <div
+                        style={{
+                          left: '54.5%',
+                          top: '22.4%',
+                          width: '39.5%',
+                          height: '54.2%',
+                          borderColor: inkColor,
+                          color: inkColor,
+                        }}
+                        className="absolute border-2 p-[0.8%] overflow-hidden"
+                      >
+                        <div style={{ borderColor: inkColor }} className="w-full h-full border px-[5.5%] py-[4%] flex flex-col justify-between text-left">
+                          <div className="space-y-[2.5%]">
+                            <div style={{ fontSize: `${(refW * 0.035).toFixed(2)}px` }} className="font-woodcut uppercase tracking-wide text-center leading-none truncate">
+                              {tplMeta.locationText || 'CAMERAS...'}
+                            </div>
+                            <p style={{ fontSize: `${(refW * 0.0132).toFixed(2)}px` }} className="font-serif leading-[1.17] text-justify opacity-92">
+                              {NEWSPAPER_COPY.classic.camerasBody}
+                            </p>
+                          </div>
+                          <img
+                            src="/assets/newspaper/cinema-tripod.png"
+                            alt="Vintage tripod twin-reel cinema camera"
+                            style={{ filter: 'contrast(1.06) sepia(0.14)' }}
+                            className="w-[88%] max-h-[56%] mx-auto my-auto object-contain mix-blend-multiply opacity-[0.92] flex-shrink-0"
+                          />
+                          <div style={{ borderColor: inkColor }} className="border-t pt-[2.5%] text-center space-y-[1%]">
+                            <div style={{ fontSize: `${(refW * 0.0122).toFixed(2)}px` }} className="font-serif font-bold uppercase tracking-wider">
+                              {NEWSPAPER_COPY.classic.camerasSubhead}
+                            </div>
+                            <div style={{ fontSize: `${(refW * 0.0112).toFixed(2)}px` }} className="font-mono uppercase tracking-wider opacity-80">
+                              {NEWSPAPER_COPY.classic.camerasCaption}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          left: '54.5%',
+                          top: '78%',
+                          width: '39.5%',
+                          height: '17.8%',
+                          color: inkColor,
+                          fontSize: `${(refW * 0.0110).toFixed(2)}px`,
+                        }}
+                        className="absolute font-serif leading-[1.11] text-justify flex flex-col justify-between overflow-hidden opacity-92"
+                      >
+                        <div className="space-y-[1.1%]">
+                          <div style={{ fontSize: `${(refW * 0.0114).toFixed(2)}px`, borderColor: inkColor }} className="font-mono font-bold uppercase tracking-wider border-b pb-[0.7%]">
+                            {NEWSPAPER_COPY.classic.rightFooterTitle}
+                          </div>
+                          <p>{NEWSPAPER_COPY.classic.rightFooterBody}</p>
+                          <p>{NEWSPAPER_COPY.classic.rightFooterBody2}</p>
+                          <p>{NEWSPAPER_COPY.classic.rightFooterBody3}</p>
+                          <p>{NEWSPAPER_COPY.classic.rightFooterBody4}</p>
+                        </div>
+                        <div style={{ fontSize: `${(refW * 0.0106).toFixed(2)}px`, borderColor: inkColor }} className="font-mono uppercase tracking-wider border-t pt-[0.9%] opacity-80 truncate mt-auto">
+                          {NEWSPAPER_COPY.classic.bottomFolio}
+                        </div>
+                      </div>
+                    </>
+                  )}
+
+                  {/* Fallback subtle folio for custom user-chosen layouts */}
+                  {!isFront && !isClassic && (
+                    <div
+                      style={{
+                        left: '6%',
+                        bottom: '2.2%',
+                        width: '88%',
+                        color: inkColor,
+                        borderColor: inkColor,
+                        fontSize: `${(refW * 0.019).toFixed(2)}px`,
+                      }}
+                      className="absolute border-t pt-[2px] flex justify-between font-mono uppercase tracking-wider opacity-85"
+                    >
+                      <span>POSE. DIGITAL SELF-PHOTO STUDIO</span>
+                      <span>PRINTED IN 300 DPI</span>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            if (variant === 'wanted') {
+              const headlineStr = tplMeta.headline || 'DEAD or ALIVE';
+              const orMatch = headlineStr.match(/^(.*?)\s+(or)\s+(.*)$/i);
+              const pad = refW * 0.018;
+
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 overflow-hidden">
+                  {/* Heavy Charred Burnt Edge Vignette + Mottled Age Spots */}
+                  <div
+                    className="absolute inset-0"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse at 50% 48%, transparent 48%, rgba(74,48,26,0.28) 76%, rgba(28,16,8,0.82) 100%)',
+                    }}
+                  />
+
+                  {/* Distressed Dry-Brush Grunge Border around Wanted Slot */}
+                  {effectiveSlots.map((slot, sIdx) => {
+                    const fx = slot.x * 100;
+                    const fy = slot.y * 100;
+                    const fw = slot.w * 100;
+                    const fh = slot.h * 100;
+                    const bleedX = 2.6;
+                    const bleedY = 2.2;
+                    return (
+                      <svg
+                        key={`wanted-grunge-${sIdx}`}
+                        viewBox="0 0 200 200"
+                        preserveAspectRatio="none"
+                        style={{
+                          left: `${fx - bleedX}%`,
+                          top: `${fy - bleedY}%`,
+                          width: `${fw + bleedX * 2}%`,
+                          height: `${fh + bleedY * 2}%`,
+                        }}
+                        className="absolute overflow-visible"
+                      >
+                        <rect
+                          x="8"
+                          y="8"
+                          width="184"
+                          height="184"
+                          fill="none"
+                          stroke={inkColor}
+                          strokeWidth="3.5"
+                          opacity="0.88"
+                        />
+                        {WANTED_GRUNGE_SPECKS.map((sp, k) => {
+                          let rx = 0;
+                          let ry = 0;
+                          let rw = 2;
+                          let rh = 2;
+                          if (sp.side === 'top') {
+                            rx = 6 + sp.t * 184;
+                            ry = 6 + sp.off * 184;
+                            rw = sp.len * 184;
+                            rh = sp.thick * 184;
+                          } else if (sp.side === 'bottom') {
+                            rx = 6 + sp.t * 184;
+                            ry = 191 + sp.off * 184;
+                            rw = sp.len * 184;
+                            rh = sp.thick * 184;
+                          } else if (sp.side === 'left') {
+                            rx = 6 + sp.off * 184;
+                            ry = 6 + sp.t * 184;
+                            rw = sp.thick * 184;
+                            rh = sp.len * 184;
+                          } else {
+                            rx = 191 + sp.off * 184;
+                            ry = 6 + sp.t * 184;
+                            rw = sp.thick * 184;
+                            rh = sp.len * 184;
+                          }
+                          return (
+                            <rect
+                              key={k}
+                              x={rx}
+                              y={ry}
+                              width={rw}
+                              height={rh}
+                              fill={inkColor}
+                              opacity={sp.alpha}
+                            />
+                          );
+                        })}
+                      </svg>
+                    );
+                  })}
+
+                  {/* Top WANTED + DEAD or ALIVE */}
+                  <div
+                    style={{ top: '4.2%', paddingLeft: `${pad}px`, paddingRight: `${pad}px` }}
+                    className="absolute inset-x-0 text-center leading-none"
+                  >
+                    <div
+                      style={{ fontSize: `${(refW * 0.156).toFixed(2)}px` }}
+                      className="font-woodcut uppercase tracking-[0.04em] leading-none"
+                    >
+                      {tplMeta.masthead || 'WANTED'}
+                    </div>
+                    <div
+                      style={{ fontSize: `${(refW * 0.088).toFixed(2)}px`, marginTop: `${(refW * 0.016).toFixed(2)}px` }}
+                      className="font-woodcut leading-none tracking-[0.03em]"
+                    >
+                      {orMatch ? (
+                        <>
+                          <span className="uppercase">{orMatch[1]} </span>
+                          <span style={{ fontSize: '0.74em' }} className="lowercase">
+                            {orMatch[2]}
+                          </span>
+                          <span className="uppercase"> {orMatch[3]}</span>
+                        </>
+                      ) : (
+                        <span className="uppercase">{headlineStr}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Bottom REWARD + Bounty Amount */}
+                  <div
+                    style={{ bottom: '4.8%', paddingLeft: `${pad}px`, paddingRight: `${pad}px` }}
+                    className="absolute inset-x-0 text-center leading-none"
+                  >
+                    <div
+                      style={{ fontSize: `${(refW * 0.084).toFixed(2)}px` }}
+                      className="font-woodcut uppercase tracking-[0.06em] leading-none"
+                    >
+                      {tplMeta.subheadline || 'REWARD'}
+                    </div>
+                    {tplMeta.locationText && (
+                      <div
+                        style={{ fontSize: `${(refW * 0.095).toFixed(2)}px`, marginTop: `${(refW * 0.018).toFixed(2)}px` }}
+                        className="font-woodcut uppercase tracking-[0.02em] leading-none truncate"
+                      >
+                        {tplMeta.locationText}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'receipt') {
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 flex flex-col justify-between overflow-hidden">
+                  {/* Top Serrated Receipt Header */}
+                  <div className="px-[8%] pt-[4%] text-center leading-tight">
+                    <div style={{ fontSize: `${(refW * 0.056).toFixed(2)}px` }} className="font-mono font-bold tracking-wide uppercase truncate">
+                      {tplMeta.masthead || 'RECEIPT PHOTOBOOTH'}
+                    </div>
+                    <div style={{ fontSize: `${(refW * 0.028).toFixed(2)}px` }} className="font-mono opacity-75 mt-[1px] truncate">
+                      {userDate} • {tplMeta.subheadline || 'POSE STUDIO'}
+                    </div>
+                    <div style={{ borderColor: inkColor }} className="border-b border-dashed opacity-45 mt-[3px]" />
+                  </div>
+                  {/* Bottom Itemized Slip */}
+                  <div className="px-[8%] pb-[4%] text-center leading-tight">
+                    <div style={{ borderColor: inkColor }} className="border-t border-dashed opacity-45 mb-[3px]" />
+                    <div style={{ fontSize: `${(refW * 0.036).toFixed(2)}px` }} className="font-mono font-bold uppercase tracking-wide truncate">
+                      {tplMeta.headline || 'THANK YOU! HAVE A NICE DAY'}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'postcard') {
+              const isWideCard = layout.aspectRatio === '3 / 2';
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 overflow-hidden">
+                  {isWideCard ? (
+                    <div
+                      style={{ left: '56%', top: '10%', width: '39%', height: '80%', borderColor: inkColor }}
+                      className="absolute border-l border-dashed pl-[3.5%] flex flex-col justify-between py-[2%]"
+                    >
+                      {/* Stamp + Postmark Top Right */}
+                      <div className="flex justify-between items-start gap-[2%] min-w-0">
+                        <div className="space-y-[2%] flex-1 min-w-0 pr-[2%]">
+                          <div style={{ fontSize: `${(refW * 0.022).toFixed(2)}px`, color: mutedColor }} className="font-mono font-bold uppercase tracking-wider leading-[1.25] break-words">
+                            {tplMeta.masthead || 'PAR AVION'}
+                          </div>
+                          <div style={{ fontSize: `${(refW * 0.034).toFixed(2)}px` }} className="font-serif font-bold leading-tight break-words">
+                            {tplMeta.headline || 'POST CARD'}
+                          </div>
+                        </div>
+                        <div
+                          style={{ width: `${(refW * 0.105).toFixed(2)}px`, height: `${(refW * 0.13).toFixed(2)}px`, borderColor: mutedColor }}
+                          className="border-2 border-dashed flex flex-col items-center justify-center p-0.5 bg-white/75 flex-shrink-0"
+                        >
+                          <span style={{ fontSize: `${(refW * 0.015).toFixed(2)}px`, color: mutedColor }} className="font-mono font-bold">
+                            AIR MAIL
+                          </span>
+                          <span style={{ fontSize: `${(refW * 0.022).toFixed(2)}px` }} className="font-serif font-black">
+                            50¢
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Destination & Address Lines */}
+                      <div className="space-y-[6%]">
+                        <div style={{ fontSize: `${(refW * 0.022).toFixed(2)}px`, color: mutedColor }} className="font-mono uppercase tracking-wider truncate">
+                          {tplMeta.subheadline || 'MANILA, PHILIPPINES'}
+                        </div>
+                        <div style={{ fontSize: `${(refW * 0.03).toFixed(2)}px` }} className="font-handwriting leading-snug break-words">
+                          {tplMeta.locationText || 'Wish you were here!'}
+                        </div>
+                        {[0, 1, 2].map((l) => (
+                          <div key={l} style={{ borderColor: inkColor }} className="border-b opacity-30 w-full" />
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="w-full h-full flex flex-col justify-between px-[7%] py-[4.5%]">
+                      <div className="flex justify-between items-center gap-2">
+                        <span style={{ fontSize: `${(refW * 0.034).toFixed(2)}px`, color: mutedColor }} className="font-mono font-bold uppercase tracking-widest truncate">
+                          ✈ {tplMeta.masthead || 'POST CARD'}
+                        </span>
+                        <span style={{ fontSize: `${(refW * 0.026).toFixed(2)}px` }} className="font-mono opacity-75 flex-shrink-0">
+                          {tplMeta.subheadline || userDate}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            if (variant === 'editorial_cover') {
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 px-[6%] pt-[2.2%] flex flex-col justify-between overflow-hidden">
+                  <div className="text-center leading-none">
+                    <div
+                      style={{ fontSize: `${(refW * 0.16).toFixed(2)}px` }}
+                      className="font-serif font-black tracking-tight uppercase leading-none truncate"
+                    >
+                      {tplMeta.masthead || 'ATELIER'}
+                    </div>
+                    <div style={{ fontSize: `${(refW * 0.022).toFixed(2)}px`, color: mutedColor }} className="font-mono uppercase tracking-[0.2em] mt-[1%] truncate">
+                      {tplMeta.subheadline || 'SPECIAL EDITION'}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'digicam') {
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 flex flex-col justify-between p-[5%] overflow-hidden">
+                  {/* Top Camera LCD HUD */}
+                  <div className="flex items-center justify-between px-[4%] pt-[1%]">
+                    <span style={{ fontSize: `${(refW * 0.028).toFixed(2)}px` }} className="font-mono font-bold flex items-center gap-1">
+                      <span style={{ width: `${(refW * 0.022).toFixed(2)}px`, height: `${(refW * 0.022).toFixed(2)}px` }} className="inline-block rounded-full bg-red-500" />
+                      {tplMeta.masthead || '4.0MP'}
+                    </span>
+                    <span style={{ fontSize: `${(refW * 0.026).toFixed(2)}px` }} className="font-mono opacity-80">
+                      {tplMeta.subheadline || 'FLASH ON'}
+                    </span>
+                  </div>
+                  {/* Bottom Metallic Digicam Controls (D-Pad + Buttons) */}
+                  <div style={{ height: '32%' }} className="flex items-center justify-between px-[8%] pb-[4%]">
+                    <div
+                      style={{ width: `${(refW * 0.22).toFixed(2)}px`, height: `${(refW * 0.22).toFixed(2)}px` }}
+                      className="rounded-full border-2 border-slate-500/70 bg-gradient-to-br from-white/80 to-slate-400/70 shadow-inner flex items-center justify-center"
+                    >
+                      <div className="w-[42%] h-[42%] rounded-full border border-slate-600/60 bg-slate-200/80" />
+                    </div>
+                    <div className="flex flex-col items-end gap-[6%]">
+                      <div className="flex gap-[8%]">
+                        <div style={{ width: `${(refW * 0.07).toFixed(2)}px`, height: `${(refW * 0.07).toFixed(2)}px` }} className="rounded-full bg-slate-200 border border-slate-500/60 shadow-2xs" />
+                        <div style={{ width: `${(refW * 0.07).toFixed(2)}px`, height: `${(refW * 0.07).toFixed(2)}px` }} className="rounded-full bg-slate-200 border border-slate-500/60 shadow-2xs" />
+                      </div>
+                      <span style={{ fontSize: `${(refW * 0.024).toFixed(2)}px` }} className="font-mono font-bold tracking-wider">
+                        {tplMeta.headline || 'DCIM_0418.JPG'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'ticket') {
+              const isBoardingPass = layout.aspectRatio === '3 / 2';
+              if (isBoardingPass) {
+                return (
+                  <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 overflow-hidden">
+                    {/* Top Boarding Header strictly above slots (3%..20% < 23% slot top) */}
+                    <div
+                      style={{ left: '5.5%', top: '3.5%', width: '70%', height: '16.5%', borderColor: mutedColor }}
+                      className="absolute border-b border-dashed flex flex-col justify-center overflow-hidden text-left"
+                    >
+                      <div style={{ fontSize: `${(refW * 0.024).toFixed(2)}px` }} className="font-mono font-black tracking-normal uppercase leading-tight truncate">
+                        ★ {tplMeta.masthead || 'BOARDING PASS • POSE AIRWAYS'}
+                      </div>
+                      <div style={{ fontSize: `${(refW * 0.0155).toFixed(2)}px`, color: mutedColor }} className="font-mono uppercase tracking-wide mt-[1%] truncate">
+                        {tplMeta.subheadline || 'GATE B12 • FIRST CLASS MEMORIES'}
+                      </div>
+                    </div>
+
+                    {/* Bottom Strip beneath slots (y > 81%) */}
+                    <div
+                      style={{ left: '5.5%', bottom: '4.5%', width: '70%', color: mutedColor, fontSize: `${(refW * 0.016).toFixed(2)}px` }}
+                      className="absolute flex justify-between items-center font-mono uppercase tracking-wider truncate"
+                    >
+                      <span>{tplMeta.headline || 'MNL ✈ TYO'}</span>
+                      <span>{userDate || 'POSE. AIRWAYS'}</span>
+                    </div>
+
+                    {/* Right Tear-Off Stub Column */}
+                    <div
+                      style={{ left: '77.5%', top: '6%', width: '17.5%', height: '88%', borderColor: mutedColor }}
+                      className="absolute border-l border-dashed pl-[2.2%] flex flex-col justify-between py-[1%] text-left overflow-hidden"
+                    >
+                      <div className="space-y-[6%]">
+                        <div style={{ fontSize: `${(refW * 0.014).toFixed(2)}px`, color: mutedColor }} className="font-mono font-bold uppercase tracking-widest">
+                          BOARDING
+                        </div>
+                        <div style={{ fontSize: `${(refW * 0.022).toFixed(2)}px` }} className="font-mono font-black leading-tight break-words">
+                          {tplMeta.headline || 'MNL ✈ TYO'}
+                        </div>
+                        <div style={{ fontSize: `${(refW * 0.013).toFixed(2)}px`, color: mutedColor }} className="font-mono uppercase leading-snug">
+                          {userDate || 'FIRST CLASS'}
+                        </div>
+                      </div>
+                      {/* Stub Barcode Stripes */}
+                      <div className="w-full h-[22%] flex items-stretch gap-[2%] opacity-80">
+                        {[3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 1, 2].map((w, idx) => (
+                          <div key={idx} style={{ backgroundColor: inkColor, flexGrow: w }} className="h-full" />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 overflow-hidden">
+                  {/* Top Cinema Ticket Header strictly above slots (2.2%..12.6% < 14.5% slot top) */}
+                  <div
+                    style={{ left: '6%', top: '2.2%', width: '88%', height: '10.4%', borderColor: mutedColor }}
+                    className="absolute border-b border-dashed flex flex-col items-center justify-center text-center overflow-hidden"
+                  >
+                    <div style={{ fontSize: `${(refW * 0.036).toFixed(2)}px` }} className="font-mono font-black tracking-normal uppercase leading-tight truncate max-w-full">
+                      ★ {tplMeta.masthead || 'ADMIT ONE • CINEMA TICKET'} ★
+                    </div>
+                    <div style={{ fontSize: `${(refW * 0.019).toFixed(2)}px`, color: mutedColor }} className="font-mono uppercase tracking-wide mt-[1%] truncate max-w-full">
+                      {tplMeta.subheadline || 'ROW A • SEAT 04 • SERIES 1998'}
+                    </div>
+                  </div>
+
+                  {/* Bottom Ticket Stub below slots (y: 83.8%..96.5% > 81.5% slot bottom) */}
+                  <div
+                    style={{ left: '6%', top: '83.8%', width: '88%', height: '12.5%', borderColor: mutedColor }}
+                    className="absolute border-t border-dashed flex flex-col items-center justify-center text-center overflow-hidden"
+                  >
+                    <div style={{ fontSize: `${(refW * 0.028).toFixed(2)}px` }} className="font-mono font-bold uppercase tracking-wider truncate max-w-full">
+                      ★ {tplMeta.headline || 'MIDNIGHT FEATURE'} ★
+                    </div>
+                    <div style={{ fontSize: `${(refW * 0.017).toFixed(2)}px`, color: mutedColor }} className="font-mono uppercase tracking-wider mt-[1%] opacity-85 truncate max-w-full">
+                      {userDate || 'NO. 00842 • POSE. CINEMA'}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            return null;
+          })()}
         </div>
 
-        {/* Footer Section: Clean POSE. Logo & Date (Positioned tight under slots with no double void) */}
+        {/* Footer Section: Clean POSE. Logo & Date (hidden on bespoke/new templates that bring their own chrome) */}
+        {!(theme.templateVariant || theme.hideDefaultFooter) && (
         <div 
           style={{
             position: 'absolute',
@@ -1842,6 +2956,44 @@ export default function CanvasWorkspace({
             );
           })()}
         </div>
+        )}
+
+        {/* Canva-Style Smart Alignment Guide Lines (Shown smoothly while dragging frames, stickers, or centered photo pan) */}
+        {(alignGuides.canvasX !== null || alignGuides.canvasY !== null) && (
+          <div className="absolute inset-0 pointer-events-none z-50">
+            {alignGuides.canvasX !== null && (
+              <div
+                style={{ left: `${alignGuides.canvasX * 100}%` }}
+                className="absolute inset-y-0 w-[1.5px] border-l border-dashed border-pink-500/90 shadow-2xs"
+              />
+            )}
+            {alignGuides.canvasY !== null && (
+              <div
+                style={{ top: `${alignGuides.canvasY * 100}%` }}
+                className="absolute inset-x-0 h-[1.5px] border-t border-dashed border-pink-500/90 shadow-2xs"
+              />
+            )}
+          </div>
+        )}
+
+        {alignGuides.slotIndex !== null && effectiveSlots[alignGuides.slotIndex] && (alignGuides.slotCenterX || alignGuides.slotCenterY) && (
+          <div
+            style={{
+              left: `${effectiveSlots[alignGuides.slotIndex].x * 100}%`,
+              top: `${effectiveSlots[alignGuides.slotIndex].y * 100}%`,
+              width: `${effectiveSlots[alignGuides.slotIndex].w * 100}%`,
+              height: `${effectiveSlots[alignGuides.slotIndex].h * 100}%`,
+            }}
+            className="absolute pointer-events-none z-50"
+          >
+            {alignGuides.slotCenterX && (
+              <div className="absolute inset-y-0 left-1/2 border-l border-dashed border-pink-500/90" />
+            )}
+            {alignGuides.slotCenterY && (
+              <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-pink-500/90" />
+            )}
+          </div>
+        )}
 
         {/* Placed Stickers Layer (Fully Draggable, Rotatable, Scalable & Layerable) */}
         {stickers.map((stk, stkIdx) => {
@@ -1856,6 +3008,7 @@ export default function CanvasWorkspace({
               onClick={(e) => {
                 e.stopPropagation();
                 setActiveStickerId(stk.id);
+                onSelectSlot?.(null);
               }}
               onPointerDown={(e) => handleStickerPointerDown(e, stk)}
               onPointerMove={(e) => handleStickerPointerMove(e, stk.id)}
@@ -2003,7 +3156,7 @@ export default function CanvasWorkspace({
                   <button
                     onClick={() => onRemoveSticker(stk.id)}
                     className="p-1.5 text-red-400 hover:bg-studio-800 rounded-lg"
-                    title="Delete Sticker"
+                    title="Delete Sticker (Delete)"
                   >
                     <Trash2 className="w-3 h-3" />
                   </button>
