@@ -9,6 +9,9 @@ export default function FilterPanel({
   filterIntensity = 100,
   onChangeIntensity,
   samplePhotoUrl,
+  applyToAll = true,
+  onToggleApplyToAll,
+  selectedSlotIndex = 0,
 }) {
   const [activeCategory, setActiveCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -59,7 +62,29 @@ export default function FilterPanel({
   }, [activeCategory, searchQuery]);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
+      {/* Scope Toggle: Apply to Whole Layout vs This Slot Only */}
+      {onToggleApplyToAll && (
+        <div className="flex items-center p-1 bg-studio-100 rounded-xl text-[11px] font-medium">
+          <button
+            onClick={() => onToggleApplyToAll(true)}
+            className={`flex-1 py-1.5 rounded-lg transition-all touch-manipulation ${
+              applyToAll ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500'
+            }`}
+          >
+            Whole Layout (All)
+          </button>
+          <button
+            onClick={() => onToggleApplyToAll(false)}
+            className={`flex-1 py-1.5 rounded-lg transition-all touch-manipulation ${
+              !applyToAll ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500'
+            }`}
+          >
+            Slot #{(selectedSlotIndex ?? 0) + 1} Only
+          </button>
+        </div>
+      )}
+
       {/* Search + Quick Reset */}
       <div className="flex items-center gap-1.5">
         <div className="relative flex-1">
