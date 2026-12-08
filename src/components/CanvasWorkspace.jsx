@@ -1189,6 +1189,38 @@ export default function CanvasWorkspace({
                               className="absolute inset-0 pointer-events-none"
                             />
                           )}
+                          {fx.scanlines && (
+                            <div
+                              style={{
+                                opacity: 0.75 * intensity,
+                                backgroundImage:
+                                  'repeating-linear-gradient(0deg, rgba(0,0,0,0.24) 0px, rgba(0,0,0,0.24) 1px, transparent 1px, transparent 3px)',
+                              }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
+                          {fx.rainbowLeak && (
+                            <div
+                              style={{
+                                opacity: 0.72 * intensity,
+                                mixBlendMode: 'screen',
+                                backgroundImage:
+                                  'linear-gradient(125deg, rgba(255,95,45,0.85) 0%, rgba(255,215,70,0.65) 26%, rgba(110,230,195,0.42) 52%, rgba(165,115,255,0.35) 75%, transparent 95%)',
+                              }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
+                          {fx.polaroidBorder && intensity > 0.25 && (
+                            <div
+                              style={{
+                                borderTop: `${Math.max(4, Math.round(slot.h * containerHeight * 0.06))}px solid rgba(252,251,248,${Math.min(1, intensity)})`,
+                                borderBottom: `${Math.max(10, Math.round(slot.h * containerHeight * 0.16))}px solid rgba(252,251,248,${Math.min(1, intensity)})`,
+                                borderLeft: `${Math.max(4, Math.round(slot.w * containerWidth * 0.065))}px solid rgba(252,251,248,${Math.min(1, intensity)})`,
+                                borderRight: `${Math.max(4, Math.round(slot.w * containerWidth * 0.065))}px solid rgba(252,251,248,${Math.min(1, intensity)})`,
+                              }}
+                              className="absolute inset-0 pointer-events-none"
+                            />
+                          )}
                           {activePreset.tint && (
                             <div
                               style={{ backgroundColor: activePreset.tint, opacity: intensity }}

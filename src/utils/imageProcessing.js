@@ -26,6 +26,7 @@ export const DEFAULT_ADJUSTMENTS = {
 
 export const PRESET_CATEGORIES = [
   { id: 'all', label: 'All Cameras' },
+  { id: 'oldroll', label: 'Old Roll' },
   { id: '35mm', label: '35mm Film' },
   { id: 'disposable', label: 'Disposable' },
   { id: 'digicam', label: 'Retro Digital' },
@@ -609,6 +610,173 @@ export const PRESETS = [
     grain: 38,
     adjustments: { brightness: 6, contrast: 20, saturation: 36, exposure: 4, temperature: 16, grain: 38, blur: 0, vignette: 24 },
     effects: { chromaticAberration: { offset: 5 }, lowRes: { pixelScale: 0.45 }, dateStamp: true }
+  },
+
+  // 7. OLD ROLL INSPIRED COLLECTION
+  {
+    id: 'or_classic_m',
+    name: 'Classic M',
+    category: 'oldroll',
+    subtitle: 'Leica M6 • Warm Grain',
+    filter: 'contrast(1.06) saturate(1.08) sepia(0.16)',
+    tint: 'rgba(185, 138, 72, 0.12)',
+    grain: 24,
+    adjustments: { brightness: 2, contrast: 6, saturation: 8, exposure: 0, temperature: 18, grain: 24, blur: 0, vignette: 14 },
+    effects: { blackLift: 10, rMul: 1.06, gMul: 1.01, bMul: 0.88, dustScratches: { density: 0.42, scratches: 3 } }
+  },
+  {
+    id: 'or_ins_p',
+    name: 'INS P',
+    category: 'oldroll',
+    subtitle: 'Instant Polaroid Print',
+    filter: 'brightness(1.1) contrast(1.04) saturate(0.95)',
+    tint: 'rgba(180, 215, 255, 0.08)',
+    grain: 14,
+    adjustments: { brightness: 10, contrast: 4, saturation: -5, exposure: 8, temperature: -10, grain: 14, blur: 0, vignette: 8 },
+    effects: { blackLift: 12, highlightTint: [225, 240, 255], polaroidBorder: true }
+  },
+  {
+    id: 'or_toy_f',
+    name: 'TOY F',
+    category: 'oldroll',
+    subtitle: 'Disposable Warm Snap',
+    filter: 'contrast(1.14) saturate(1.22) brightness(1.04)',
+    tint: 'rgba(255, 195, 125, 0.09)',
+    grain: 26,
+    adjustments: { brightness: 4, contrast: 14, saturation: 22, exposure: 4, temperature: 20, grain: 26, blur: 0, vignette: 28 },
+    effects: { rMul: 1.07, gMul: 1.02, bMul: 0.9, flashFalloff: { strength: 0.35 } }
+  },
+  {
+    id: 'or_rol_35',
+    name: 'ROL 3.5',
+    category: 'oldroll',
+    subtitle: 'Lomo Deep Contrast',
+    filter: 'contrast(1.28) saturate(1.32) brightness(0.96)',
+    tint: 'rgba(25, 38, 52, 0.08)',
+    grain: 22,
+    adjustments: { brightness: -4, contrast: 28, saturation: 32, exposure: -4, temperature: 4, grain: 22, blur: 0, vignette: 34 },
+    effects: { curve: 0.28, shadowTint: [14, 20, 34] }
+  },
+  {
+    id: 'or_classic_q',
+    name: 'Classic Q',
+    category: 'oldroll',
+    subtitle: 'Contax T2 • Warm Green',
+    filter: 'contrast(1.08) saturate(1.06) sepia(0.22) hue-rotate(6deg)',
+    tint: 'rgba(128, 118, 72, 0.14)',
+    grain: 20,
+    adjustments: { brightness: 0, contrast: 8, saturation: 6, exposure: 0, temperature: 12, grain: 20, blur: 0, vignette: 16 },
+    effects: { blackLift: 12, rMul: 1.02, gMul: 1.04, bMul: 0.86, shadowTint: [24, 34, 20] }
+  },
+  {
+    id: 'or_bw',
+    name: 'Black & White',
+    category: 'oldroll',
+    subtitle: 'Classic Mono Film',
+    filter: 'grayscale(1) contrast(1.24) brightness(1.02)',
+    tint: null,
+    grain: 30,
+    adjustments: { brightness: 2, contrast: 24, saturation: -100, exposure: 0, temperature: 0, grain: 30, blur: 0, vignette: 20 },
+    effects: { blackLift: 10, curve: 0.25 }
+  },
+  {
+    id: 'or_ccdz',
+    name: 'CCDZ / CCD',
+    category: 'oldroll',
+    subtitle: '2000s Digital Sensor',
+    filter: 'contrast(1.16) brightness(1.08) saturate(1.05)',
+    tint: 'rgba(150, 185, 225, 0.1)',
+    grain: 24,
+    adjustments: { brightness: 8, contrast: 16, saturation: 5, exposure: 6, temperature: -16, grain: 24, blur: 0, vignette: 12 },
+    effects: { shadowTint: [22, 32, 48], highlightTint: [250, 254, 255], bloom: { strength: 0.24, radius: 8 } }
+  },
+  {
+    id: 'or_y2k',
+    name: 'Y2K Filter',
+    category: 'oldroll',
+    subtitle: 'Lo-Fi Flash & Date',
+    filter: 'contrast(1.18) brightness(1.06) saturate(1.16)',
+    tint: 'rgba(195, 215, 255, 0.08)',
+    grain: 28,
+    adjustments: { brightness: 6, contrast: 18, saturation: 16, exposure: 8, temperature: -6, grain: 28, blur: 0, vignette: 22 },
+    effects: { lowRes: { pixelScale: 0.34 }, flashFalloff: { strength: 0.6 }, dateStamp: true }
+  },
+  {
+    id: 'or_digicam',
+    name: 'Digicam',
+    category: 'oldroll',
+    subtitle: 'Glossy Night Flash',
+    filter: 'brightness(1.12) contrast(1.12) saturate(1.1)',
+    tint: 'rgba(235, 245, 255, 0.08)',
+    grain: 14,
+    adjustments: { brightness: 12, contrast: 12, saturation: 10, exposure: 10, temperature: -4, grain: 14, blur: 0, vignette: 20 },
+    effects: { flashFalloff: { strength: 0.68 }, bloom: { strength: 0.28, radius: 10 } }
+  },
+  {
+    id: 'or_4008n',
+    name: '4008N',
+    category: 'oldroll',
+    subtitle: 'Dreamy Hazy Glow',
+    filter: 'contrast(0.92) brightness(1.08) saturate(0.94)',
+    tint: 'rgba(255, 242, 225, 0.12)',
+    grain: 18,
+    adjustments: { brightness: 8, contrast: -8, saturation: -6, exposure: 6, temperature: 10, grain: 18, blur: 0, vignette: 10 },
+    effects: { blackLift: 16, softFocus: { amount: 0.52 }, bloom: { strength: 0.45, radius: 16 } }
+  },
+  {
+    id: 'or_vhs',
+    name: 'VHS & Camcorder',
+    category: 'oldroll',
+    subtitle: '90s Scanline Tape',
+    filter: 'contrast(1.16) brightness(1.02) saturate(1.24) hue-rotate(-6deg)',
+    tint: 'rgba(210, 220, 255, 0.08)',
+    grain: 34,
+    adjustments: { brightness: 2, contrast: 16, saturation: 24, exposure: 0, temperature: 4, grain: 34, blur: 0, vignette: 24 },
+    effects: { scanlines: true, motionBlur: { angle: 0, distance: 10, strength: 0.35 }, chromaticAberration: { offset: 5 }, dustScratches: { density: 0.55, scratches: 5 }, dateStamp: true }
+  },
+  {
+    id: 'or_light_leaks',
+    name: 'Light Leaks',
+    category: 'oldroll',
+    subtitle: 'Rainbow Sun Flares',
+    filter: 'contrast(1.08) saturate(1.18) brightness(1.04)',
+    tint: 'rgba(255, 180, 120, 0.08)',
+    grain: 18,
+    adjustments: { brightness: 4, contrast: 8, saturation: 18, exposure: 4, temperature: 14, grain: 18, blur: 0, vignette: 12 },
+    effects: { rainbowLeak: true, lightLeak: { position: 'left', opacity: 0.65 } }
+  },
+  {
+    id: 'or_90s',
+    name: '90s Filter',
+    category: 'oldroll',
+    subtitle: 'Faded Yellow Retro',
+    filter: 'contrast(0.94) brightness(1.04) saturate(0.92) sepia(0.18)',
+    tint: 'rgba(255, 224, 130, 0.14)',
+    grain: 24,
+    adjustments: { brightness: 4, contrast: -6, saturation: -8, exposure: 2, temperature: 22, grain: 24, blur: 0, vignette: 16 },
+    effects: { blackLift: 24, dateStamp: true }
+  },
+  {
+    id: 'or_booth',
+    name: 'Booth',
+    category: 'oldroll',
+    subtitle: 'Retro Reddish-Brown',
+    filter: 'contrast(1.12) saturate(1.1) sepia(0.24)',
+    tint: 'rgba(175, 78, 52, 0.14)',
+    grain: 20,
+    adjustments: { brightness: 2, contrast: 12, saturation: 10, exposure: 0, temperature: 24, grain: 20, blur: 0, vignette: 20 },
+    effects: { blackLift: 10, rMul: 1.09, gMul: 0.98, bMul: 0.88 }
+  },
+  {
+    id: 'or_bronze',
+    name: 'Bronze',
+    category: 'oldroll',
+    subtitle: 'Sun-Kissed Golden',
+    filter: 'contrast(1.08) brightness(1.05) saturate(1.22) sepia(0.16)',
+    tint: 'rgba(225, 148, 58, 0.14)',
+    grain: 16,
+    adjustments: { brightness: 5, contrast: 8, saturation: 22, exposure: 4, temperature: 28, grain: 16, blur: 0, vignette: 14 },
+    effects: { rMul: 1.1, gMul: 1.03, bMul: 0.84, highlightTint: [255, 222, 160] }
   }
 ];
 
@@ -1038,6 +1206,48 @@ export function renderProcessedImageToCanvas(
     // Dust & Scratches
     if (fx.dustScratches) {
       drawDustAndScratches(sCtx, w, h, fx.dustScratches.density * intensity, fx.dustScratches.scratches);
+    }
+
+    // Horizontal VHS Scan Lines
+    if (fx.scanlines) {
+      sCtx.save();
+      sCtx.fillStyle = `rgba(0, 0, 0, ${0.22 * intensity})`;
+      const step = Math.max(3, Math.round(h / 140));
+      const lineH = Math.max(1, Math.round(step * 0.35));
+      for (let y = 0; y < h; y += step) {
+        sCtx.fillRect(0, y, w, lineH);
+      }
+      sCtx.restore();
+    }
+
+    // Rainbow & Sun Flare Light Leak
+    if (fx.rainbowLeak) {
+      sCtx.save();
+      sCtx.globalCompositeOperation = 'screen';
+      sCtx.globalAlpha = 0.72 * intensity;
+      const rGrad = sCtx.createLinearGradient(0, h * 0.1, w * 0.55, h * 0.9);
+      rGrad.addColorStop(0, 'rgba(255, 95, 45, 0.85)');
+      rGrad.addColorStop(0.28, 'rgba(255, 215, 70, 0.65)');
+      rGrad.addColorStop(0.55, 'rgba(110, 230, 195, 0.42)');
+      rGrad.addColorStop(0.78, 'rgba(165, 115, 255, 0.35)');
+      rGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      sCtx.fillStyle = rGrad;
+      sCtx.fillRect(0, 0, w, h);
+      sCtx.restore();
+    }
+
+    // Instant Polaroid Print Border (INS P.)
+    if (fx.polaroidBorder && intensity > 0.25) {
+      sCtx.save();
+      const side = Math.max(4, Math.round(w * 0.065));
+      const top = Math.max(4, Math.round(h * 0.06));
+      const bottom = Math.max(10, Math.round(h * 0.16));
+      sCtx.fillStyle = `rgba(252, 251, 248, ${Math.min(1, intensity)})`;
+      sCtx.fillRect(0, 0, w, top);
+      sCtx.fillRect(0, h - bottom, w, bottom);
+      sCtx.fillRect(0, 0, side, h);
+      sCtx.fillRect(w - side, 0, side, h);
+      sCtx.restore();
     }
 
     // 90s Quartz Date Stamp
