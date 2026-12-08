@@ -9,15 +9,18 @@ function svgDataUrl(svgString) {
 
 export const STICKER_CATEGORIES = [
   { id: 'all', label: 'All Stickers' },
-  { id: 'editorial', label: '🎞️ Film & Labels' },
+  { id: 'postcards', label: '✉️ Postcards & Mail' },
+  { id: 'scrapbook', label: '📎 Scrapbook & Paper' },
+  { id: 'floral', label: '🌸 Floral & Botanical' },
+  { id: 'coquette', label: '🎀 Coquette & Ribbons' },
+  { id: 'editorial', label: '🎞️ Film & Retro' },
+  { id: 'y2k', label: '✨ Y2K & Chrome' },
+  { id: 'tape', label: '📌 Tape & Pins' },
   { id: 'seasonal', label: '🎄 Seasonal & Party' },
-  { id: 'floral', label: '🌸 Flowers & Ribbons' },
   { id: 'glasses', label: '🕶️ Funny Glasses' },
   { id: 'headbands', label: '🐱 Ears & Hats' },
   { id: 'face', label: '💋 Face & Props' },
-  { id: 'tape', label: '📌 Tape & Pins' },
   { id: 'memes', label: '💬 Memes & Badges' },
-  { id: 'y2k', label: '✨ Y2K & Chrome' },
   { id: 'emojis', label: '💖 Emojis' },
 ];
 
@@ -423,7 +426,6 @@ export const ALL_STICKERS = [
   { id: 'badge_10out10', text: '10/10 ICONIC', label: '10/10 Iconic', type: 'badge', bg: '#7C4DFF', color: '#FFFFFF', category: 'memes' },
   { id: 'badge_bestie', text: 'BFF FOREVER 👯‍♀️', label: 'BFF Forever', type: 'badge', bg: '#FF80AB', color: '#FFFFFF', category: 'memes' },
   { id: 'badge_unbothered', text: 'HOT & UNBOTHERED', label: 'Unbothered', type: 'badge', bg: '#FF5252', color: '#FFFFFF', category: 'memes' },
-  { id: 'badge_omg', text: 'OMG WTF?!', label: 'OMG WTF', type: 'badge', bg: '#2979FF', color: '#FFFFFF', category: 'memes' },
 
   // 6. Y2K & Chrome Accents
   {
@@ -572,4 +574,324 @@ export const ALL_STICKERS = [
   { id: 'sea_bday_badge', text: 'HAPPY BDAY', label: 'Birthday Tag', type: 'badge', category: 'seasonal', bg: '#F59E0B', color: '#FFFFFF' },
   { id: 'sea_xmas_badge', text: 'DEC 25', label: 'Christmas Tag', type: 'badge', category: 'seasonal', bg: '#166534', color: '#FEF3C7' },
   { id: 'sea_ny_badge', text: 'HAPPY 2027', label: 'New Year Tag', type: 'badge', category: 'seasonal', bg: '#111827', color: '#FDE68A' },
+
+  // 11. POSTCARD & MAIL STICKERS (Crisp Transparent SVG Artwork)
+  {
+    id: 'pc_stamp_manila',
+    label: 'Manila Air Mail Stamp',
+    category: 'postcards',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="100" height="120" viewBox="0 0 100 120">
+        <path d="M8 6 h84 v108 h-84 z" fill="#FAF6EB" stroke="#B83A3A" stroke-width="2" stroke-dasharray="4 3"/>
+        <rect x="14" y="14" width="72" height="92" fill="none" stroke="#1E3A5F" stroke-width="1.5"/>
+        <circle cx="50" cy="52" r="18" fill="#E6A15C" opacity="0.85"/>
+        <path d="M36 62 Q50 42 64 62" fill="none" stroke="#1E3A5F" stroke-width="2"/>
+        <text x="50" y="28" text-anchor="middle" font-family="monospace" font-size="9" font-weight="bold" fill="#B83A3A">AIR MAIL</text>
+        <text x="50" y="96" text-anchor="middle" font-family="serif" font-size="9" font-weight="bold" fill="#1E3A5F">MANILA 50¢</text>
+      </svg>
+    `),
+    size: 0.22,
+    aspect: 0.83,
+  },
+  {
+    id: 'pc_postmark_circle',
+    label: 'Circular Postmark Seal',
+    category: 'postcards',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="110" height="110" viewBox="0 0 110 110">
+        <circle cx="55" cy="55" r="46" fill="none" stroke="#2D2A26" stroke-width="2.5" opacity="0.82"/>
+        <circle cx="55" cy="55" r="34" fill="none" stroke="#2D2A26" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.8"/>
+        <text x="55" y="34" text-anchor="middle" font-family="monospace" font-size="9" font-weight="bold" fill="#2D2A26">MANILA POST</text>
+        <text x="55" y="59" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#2D2A26">DEC 2026</text>
+        <text x="55" y="82" text-anchor="middle" font-family="monospace" font-size="8" font-weight="bold" fill="#2D2A26">PAR AVION</text>
+      </svg>
+    `),
+    size: 0.24,
+    aspect: 1,
+  },
+  {
+    id: 'pc_cancel_waves',
+    label: 'Postal Cancellation Waves',
+    category: 'postcards',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="140" height="54" viewBox="0 0 140 54">
+        <path d="M6 12 Q24 4 42 12 T78 12 T114 12 T134 12" fill="none" stroke="#1E1D1B" stroke-width="2.5" opacity="0.75"/>
+        <path d="M6 26 Q24 18 42 26 T78 26 T114 26 T134 26" fill="none" stroke="#1E1D1B" stroke-width="2.5" opacity="0.75"/>
+        <path d="M6 40 Q24 32 42 40 T78 40 T114 40 T134 40" fill="none" stroke="#1E1D1B" stroke-width="2.5" opacity="0.75"/>
+      </svg>
+    `),
+    size: 0.28,
+    aspect: 2.6,
+  },
+  {
+    id: 'pc_envelope_wax',
+    label: 'Airmail Wax Envelope',
+    category: 'postcards',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="84" viewBox="0 0 120 84">
+        <rect x="6" y="8" width="108" height="68" rx="4" fill="#FAF4E6" stroke="#3B3228" stroke-width="2"/>
+        <path d="M6 10 L60 48 L114 10" fill="none" stroke="#3B3228" stroke-width="2"/>
+        <circle cx="60" cy="46" r="10" fill="#9E2A2B" stroke="#78191A" stroke-width="1.5"/>
+        <text x="60" y="50" text-anchor="middle" font-family="serif" font-size="9" font-weight="bold" fill="#FCE7E7">P.</text>
+      </svg>
+    `),
+    size: 0.25,
+    aspect: 1.42,
+  },
+  {
+    id: 'pc_airmail_ribbon',
+    label: 'Airmail Border Strip',
+    category: 'postcards',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="180" height="22" viewBox="0 0 180 22">
+        <rect width="180" height="22" fill="#FAF8F4"/>
+        <polygon points="0,0 18,0 10,22 -8,22" fill="#B83A3A"/>
+        <polygon points="32,0 50,0 42,22 24,22" fill="#1E3A5F"/>
+        <polygon points="64,0 82,0 74,22 56,22" fill="#B83A3A"/>
+        <polygon points="96,0 114,0 106,22 88,22" fill="#1E3A5F"/>
+        <polygon points="128,0 146,0 138,22 120,22" fill="#B83A3A"/>
+        <polygon points="160,0 178,0 170,22 152,22" fill="#1E3A5F"/>
+      </svg>
+    `),
+    size: 0.36,
+    aspect: 8.1,
+  },
+
+  // 12. SCRAPBOOK & PAPER STICKERS
+  {
+    id: 'sb_torn_note',
+    label: 'Torn Kraft Paper Note',
+    category: 'scrapbook',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="130" height="80" viewBox="0 0 130 80">
+        <path d="M6 8 L124 6 L118 22 L126 38 L120 56 L124 72 L8 74 L12 52 L5 32 Z" fill="#EFE4CE" stroke="#C7B293" stroke-width="1.5"/>
+        <line x1="20" y1="28" x2="108" y2="28" stroke="#D1C2AA" stroke-width="1"/>
+        <line x1="20" y1="44" x2="108" y2="44" stroke="#D1C2AA" stroke-width="1"/>
+        <line x1="20" y1="60" x2="90" y2="60" stroke="#D1C2AA" stroke-width="1"/>
+      </svg>
+    `),
+    size: 0.28,
+    aspect: 1.6,
+  },
+  {
+    id: 'sb_paper_clip',
+    label: 'Vintage Brass Paper Clip',
+    category: 'scrapbook',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="44" height="100" viewBox="0 0 44 100">
+        <path d="M14 26 V74 A10 10 0 0 0 34 74 V20 A14 14 0 0 0 6 20 V68 A6 6 0 0 0 18 68 V28" fill="none" stroke="#8C6D46" stroke-width="3.5" stroke-linecap="round"/>
+      </svg>
+    `),
+    size: 0.12,
+    aspect: 0.44,
+  },
+  {
+    id: 'sb_washi_gingham',
+    label: 'Gingham Washi Strip',
+    category: 'scrapbook',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="140" height="36" viewBox="0 0 140 36">
+        <rect x="2" y="2" width="136" height="32" fill="#FBE4EB" opacity="0.92"/>
+        <path d="M20 2 V34 M40 2 V34 M60 2 V34 M80 2 V34 M100 2 V34 M120 2 V34" stroke="#F49DB8" stroke-width="8" opacity="0.4"/>
+        <path d="M2 12 H138 M2 24 H138" stroke="#F49DB8" stroke-width="6" opacity="0.35"/>
+      </svg>
+    `),
+    size: 0.28,
+    aspect: 3.88,
+  },
+  {
+    id: 'sb_ticket_stub',
+    label: 'Vintage Admit One Ticket',
+    category: 'scrapbook',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="140" height="68" viewBox="0 0 140 68">
+        <path d="M8 8 H132 V24 A8 8 0 0 0 132 44 V60 H8 V44 A8 8 0 0 0 8 24 Z" fill="#F2D7A7" stroke="#6E4726" stroke-width="2"/>
+        <rect x="16" y="14" width="108" height="40" fill="none" stroke="#6E4726" stroke-width="1" stroke-dasharray="3 2"/>
+        <text x="70" y="34" text-anchor="middle" font-family="monospace" font-size="12" font-weight="bold" fill="#4A2D16">ADMIT ONE</text>
+        <text x="70" y="48" text-anchor="middle" font-family="monospace" font-size="8" fill="#6E4726">NO. 04218</text>
+      </svg>
+    `),
+    size: 0.28,
+    aspect: 2.05,
+  },
+  {
+    id: 'sb_arrow_doodle',
+    label: 'Hand-Drawn Ink Arrow',
+    category: 'scrapbook',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="100" height="60" viewBox="0 0 100 60">
+        <path d="M10 44 Q42 14 84 26" fill="none" stroke="#231F20" stroke-width="3" stroke-linecap="round"/>
+        <path d="M72 16 L86 27 L70 36" fill="none" stroke="#231F20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    `),
+    size: 0.2,
+    aspect: 1.66,
+  },
+
+  // 13. ADDITIONAL FLORAL & BOTANICAL SVG STICKERS
+  {
+    id: 'fl_botanical_sprig',
+    label: 'Pressed Botanical Branch',
+    category: 'floral',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="90" height="120" viewBox="0 0 90 120">
+        <path d="M45 112 Q42 64 48 14" fill="none" stroke="#5A6B48" stroke-width="2.5" stroke-linecap="round"/>
+        <ellipse cx="32" cy="78" rx="14" ry="7" transform="rotate(-25 32 78)" fill="#8C9E76"/>
+        <ellipse cx="60" cy="66" rx="14" ry="7" transform="rotate(25 60 66)" fill="#7B8E65"/>
+        <ellipse cx="31" cy="50" rx="13" ry="6" transform="rotate(-30 31 50)" fill="#9BAE84"/>
+        <ellipse cx="59" cy="40" rx="13" ry="6" transform="rotate(28 59 40)" fill="#8C9E76"/>
+        <circle cx="48" cy="14" r="6" fill="#E8B4B8"/>
+      </svg>
+    `),
+    size: 0.2,
+    aspect: 0.75,
+  },
+  {
+    id: 'fl_dried_rose',
+    label: 'Pressed Vintage Rose',
+    category: 'floral',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="90" height="100" viewBox="0 0 90 100">
+        <path d="M45 94 L45 48" stroke="#5C6B4B" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="34" cy="72" rx="11" ry="5" transform="rotate(-30 34 72)" fill="#6E7F5B"/>
+        <circle cx="45" cy="34" r="18" fill="#D87A88"/>
+        <path d="M35 34 Q45 20 55 34 Q45 46 35 34 Z" fill="#B55061"/>
+        <circle cx="45" cy="34" r="6" fill="#8C3140"/>
+      </svg>
+    `),
+    size: 0.2,
+    aspect: 0.9,
+  },
+  {
+    id: 'fl_monarch_moth',
+    label: 'Vintage Botanical Moth',
+    category: 'floral',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="110" height="80" viewBox="0 0 110 80">
+        <path d="M55 38 C32 10, 8 18, 16 42 C22 58, 42 52, 55 44 Z" fill="#C99A5B" stroke="#4A341A" stroke-width="2"/>
+        <path d="M55 38 C78 10, 102 18, 94 42 C88 58, 68 52, 55 44 Z" fill="#C99A5B" stroke="#4A341A" stroke-width="2"/>
+        <circle cx="32" cy="34" r="5" fill="#4A341A"/>
+        <circle cx="78" cy="34" r="5" fill="#4A341A"/>
+        <ellipse cx="55" cy="44" rx="4" ry="18" fill="#362411"/>
+      </svg>
+    `),
+    size: 0.22,
+    aspect: 1.37,
+  },
+
+  // 14. COQUETTE, RIBBONS & PEARLS SVG STICKERS
+  {
+    id: 'coq_pearl_bow',
+    label: 'Satin Bow & Pearl',
+    category: 'coquette',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80">
+        <path d="M60 36 C32 10, 8 16, 16 40 C24 54, 48 44, 60 38 Z" fill="#FBCFE8" stroke="#DB2777" stroke-width="2"/>
+        <path d="M60 36 C88 10, 112 16, 104 40 C96 54, 72 44, 60 38 Z" fill="#FBCFE8" stroke="#DB2777" stroke-width="2"/>
+        <path d="M54 40 L36 74 L50 68 L60 42 Z" fill="#F9A8D4" stroke="#DB2777" stroke-width="1.5"/>
+        <path d="M66 40 L84 74 L70 68 L60 42 Z" fill="#F9A8D4" stroke="#DB2777" stroke-width="1.5"/>
+        <circle cx="60" cy="38" r="7" fill="#FFFDF9" stroke="#DB2777" stroke-width="2"/>
+      </svg>
+    `),
+    size: 0.25,
+    aspect: 1.5,
+  },
+  {
+    id: 'coq_lace_heart',
+    label: 'Lace Scallop Heart',
+    category: 'coquette',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="90" height="84" viewBox="0 0 90 84">
+        <path d="M45 76 C20 56, 6 40, 12 24 C18 10, 36 12, 45 26 C54 12, 72 10, 78 24 C84 40, 70 56, 45 76 Z" fill="#FFE4EE" stroke="#E57FA3" stroke-width="2.5" stroke-dasharray="4 2"/>
+        <path d="M45 64 C28 50, 18 38, 22 28 C26 19, 38 20, 45 31 C52 20, 64 19, 68 28 C72 38, 62 50, 45 64 Z" fill="#F9A8D4" opacity="0.7"/>
+      </svg>
+    `),
+    size: 0.2,
+    aspect: 1.07,
+  },
+  {
+    id: 'coq_pearl_strand',
+    label: 'Pearl Divider Strand',
+    category: 'coquette',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="160" height="24" viewBox="0 0 160 24">
+        <line x1="8" y1="12" x2="152" y2="12" stroke="#E5D8D0" stroke-width="1.5"/>
+        <circle cx="16" cy="12" r="5" fill="#FFFDF9" stroke="#D6C7BE" stroke-width="1"/>
+        <circle cx="34" cy="12" r="6" fill="#FFFDF9" stroke="#D6C7BE" stroke-width="1"/>
+        <circle cx="54" cy="12" r="7" fill="#FFFDF9" stroke="#D6C7BE" stroke-width="1"/>
+        <circle cx="80" cy="12" r="8" fill="#FFFDF9" stroke="#D6C7BE" stroke-width="1"/>
+        <circle cx="106" cy="12" r="7" fill="#FFFDF9" stroke="#D6C7BE" stroke-width="1"/>
+        <circle cx="126" cy="12" r="6" fill="#FFFDF9" stroke="#D6C7BE" stroke-width="1"/>
+        <circle cx="144" cy="12" r="5" fill="#FFFDF9" stroke="#D6C7BE" stroke-width="1"/>
+      </svg>
+    `),
+    size: 0.34,
+    aspect: 6.6,
+  },
+
+  // 15. Y2K & DIGITAL NOSTALGIA SVG STICKERS
+  {
+    id: 'y2k_pixel_heart_svg',
+    label: 'Y2K Pixel Heart',
+    category: 'y2k',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="80" height="72" viewBox="0 0 80 72">
+        <path d="M16 8 H32 V16 H48 V8 H64 V16 H72 V32 H64 V40 H56 V48 H48 V56 H32 V48 H24 V40 H16 V32 H8 V16 H16 Z" fill="#F472B6" stroke="#18181B" stroke-width="4"/>
+        <rect x="20" y="18" width="8" height="8" fill="#FFFFFF"/>
+      </svg>
+    `),
+    size: 0.18,
+    aspect: 1.11,
+  },
+  {
+    id: 'y2k_digicam_icon',
+    label: 'Mini Silver Digicam',
+    category: 'y2k',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="110" height="74" viewBox="0 0 110 74">
+        <rect x="6" y="12" width="98" height="56" rx="10" fill="#D4DCE8" stroke="#334155" stroke-width="2.5"/>
+        <rect x="20" y="6" width="20" height="6" rx="2" fill="#94A3B8"/>
+        <circle cx="62" cy="40" r="18" fill="#1E293B" stroke="#94A3B8" stroke-width="3"/>
+        <circle cx="62" cy="40" r="10" fill="#38BDF8" opacity="0.65"/>
+        <rect x="16" y="22" width="16" height="8" rx="2" fill="#FEF08A" stroke="#64748B" stroke-width="1"/>
+      </svg>
+    `),
+    size: 0.24,
+    aspect: 1.48,
+  },
+  {
+    id: 'retro_35mm_camera',
+    label: 'Vintage Rangefinder Camera',
+    category: 'editorial',
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" viewBox="0 0 120 80">
+        <rect x="8" y="18" width="104" height="54" rx="5" fill="#292524" stroke="#1C1917" stroke-width="2"/>
+        <rect x="8" y="18" width="104" height="16" rx="3" fill="#D6D3D1"/>
+        <circle cx="60" cy="48" r="18" fill="#1C1917" stroke="#A8A29E" stroke-width="3"/>
+        <circle cx="60" cy="48" r="10" fill="#44403C"/>
+        <rect x="20" y="22" width="14" height="8" rx="1" fill="#1C1917"/>
+      </svg>
+    `),
+    size: 0.25,
+    aspect: 1.5,
+  }
 ];

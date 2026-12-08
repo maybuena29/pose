@@ -1,17 +1,41 @@
-import React, { useState } from 'react';
-import { Download, Printer, FileText, Image as ImageIcon, X, Check, Loader2 } from 'lucide-react';
-import { PRINT_SIZES } from '../utils/templatesData';
+import React, { useState, useEffect } from 'react';
+import { Download, Printer, FileText, Image as ImageIcon, X, Check, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
+import { PRINT_SIZES, LAYOUTS } from '../utils/templatesData';
 import { downloadCompositionImage, exportToPdf } from '../utils/canvasExport';
 import { printComposition } from '../utils/printUtils';
 
+function parseRatio(str) {
+  if (!str || typeof str !== 'string') return 2 / 3;
+  const parts = str.split('/').map((s) => parseFloat(s.trim()));
+  if (parts.length === 2 && parts[0] > 0 && parts[1] > 0) return parts[0] / parts[1];
+  return 2 / 3;
+}
+
 export default function ExportModal({ options, onClose, onSavedToSession }) {
-  const [selectedPrintSizeId, setSelectedPrintSizeId] = useState(
-    options.printSizeId || 'strip_2x6'
-  );
+  const activeLayout = LAYOUTS.find((l) => l.id === options.layoutId);
+  const recommendedPrintSizeId = options.printSizeId || activeLayout?.defaultPrintSize || 'strip_2x6';
+  const layoutAspectRatio = parseRatio(options.layoutAspectRatio || activeLayout?.aspectRatio);
+
+  const [selectedPrintSizeId, setSelectedPrintSizeId] = useState(recommendedPrintSizeId);
   const [isProcessing, setIsProcessing] = useState(false);
   const [successMessage, setSuccessMessage] = useState(null);
 
+  useEffect(() => {
+    setSelectedPrintSizeId(recommendedPrintSizeId);
+  }, [recommendedPrintSizeId, options.layoutId, options.themeId]);
+
   const currentSize = PRINT_SIZES.find((p) => p.id === selectedPrintSizeId) || PRINT_SIZES[0];
+  const recommendedSize = PRINT_SIZES.find((p) => p.id === recommendedPrintSizeId) || PRINT_SIZES[0];
+  const sizeAspectRatio = parseRatio(currentSize.aspectRatio);
+  const isAspectMismatch =
+    selectedPrintSizeId !== recommendedPrintSizeId &&
+    Math.abs(layoutAspectRatio - sizeAspectRatio) / Math.max(0.1, layoutAspectRatio) > 0.14;
+
+  // Put the Recommended Print Size first so users see the exact match immediately
+  const orderedPrintSizes = [
+    ...PRINT_SIZES.filter((s) => s.id === recommendedPrintSizeId),
+    ...PRINT_SIZES.filter((s) => s.id !== recommendedPrintSizeId),
+  ];
 
   const handleDownload = async (format) => {
     try {
@@ -85,19 +109,28 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
           </div>
 
           <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
-            {PRINT_SIZES.map((size) => {
+            {orderedPrintSizes.map((size) => {
               const isSelected = selectedPrintSizeId === size.id;
+              const isRecommended = size.id === recommendedPrintSizeId;
               return (
                 <button
                   key={size.id}
                   onClick={() => setSelectedPrintSizeId(size.id)}
-                  className={`p-2.5 rounded-2xl border text-left transition-all ${
+                  className={`p-2.5 rounded-2xl border text-left transition-all relative ${
                     isSelected
                       ? 'border-studio-900 bg-studio-100/70 ring-1 ring-studio-900/20'
                       : 'border-studio-200 bg-white hover:border-studio-300'
                   }`}
                 >
-                  <p className="text-xs font-semibold text-studio-900 truncate">{size.name}</p>
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-xs font-semibold text-studio-900 truncate">{size.name}</p>
+                    {isRecommended && (
+                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-rosewood/15 text-rosewood text-[9px] font-bold uppercase tracking-wide flex-shrink-0">
+                        <Sparkles className="w-2.5 h-2.5" />
+                        Best
+                      </span>
+                    )}
+                  </div>
                   <p className="text-[10px] font-mono text-studio-500 mt-0.5">
                     {size.canvasWidth} × {size.canvasHeight}
                   </p>
@@ -105,6 +138,24 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
               );
             })}
           </div>
+
+          {isAspectMismatch && (
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-900 flex items-start justify-between gap-2">
+              <div className="flex items-start gap-1.5 leading-snug">
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0 mt-0.5" />
+                <span>
+                  Aspect ratio differs from <strong>{activeLayout?.name || 'this layout'}</strong>. Margins may appear to keep items aligned.
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedPrintSizeId(recommendedPrintSizeId)}
+                className="px-2 py-1 rounded-lg bg-amber-900 text-white text-[10px] font-semibold flex-shrink-0 hover:bg-amber-800 transition-colors"
+              >
+                Use {recommendedSize.name.split(' (')[0]}
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Success toast */}

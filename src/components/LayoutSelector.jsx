@@ -8,11 +8,13 @@ export default function LayoutSelector({ currentLayoutId = 'strip_4', onSelectLa
 
   const categories = [
     { id: 'all', label: 'All Layouts' },
-    { id: 'social', label: 'IG Story (9:16)' },
-    { id: 'booth', label: 'Korean Strips' },
+    { id: 'editorial', label: 'Newspaper & Editorial' },
+    { id: 'vintage', label: 'Wanted & Retro' },
+    { id: 'collage', label: 'Scrapbook & Postcards' },
+    { id: 'booth', label: 'Strips & Receipts' },
+    { id: 'classic', label: 'Polaroid & Tickets' },
+    { id: 'social', label: 'IG Story & Digicam' },
     { id: 'grid', label: 'Grids' },
-    { id: 'classic', label: 'Polaroid & Cards' },
-    { id: 'collage', label: 'Collages & Journal' },
     { id: 'cinematic', label: 'Contact Sheets & Wide' },
     { id: 'duo', label: 'Duos' },
   ];
@@ -70,6 +72,7 @@ export default function LayoutSelector({ currentLayoutId = 'strip_4', onSelectLa
                         top: `${s.y * 100}%`,
                         width: `${s.w * 100}%`,
                         height: `${s.h * 100}%`,
+                        transform: s.rotate ? `rotate(${s.rotate}deg)` : undefined,
                       }}
                       className="absolute bg-white rounded-xs border border-studio-300/80 shadow-xs flex items-center justify-center text-[7px] font-mono text-studio-400"
                     >

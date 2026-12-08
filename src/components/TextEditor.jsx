@@ -18,6 +18,11 @@ export default function TextEditor({
   onToggleShowLogo,
   logoPosition = 'bottom',
   onChangeLogoPosition,
+  templateMeta = {},
+  templateVariant = null,
+  hasTemplateMeta = false,
+  hideDefaultFooter = false,
+  onChangeTemplateMeta,
 }) {
   const fonts = [
     { id: 'sans', name: 'Sans', label: 'Inter Sans', fontClass: 'font-sans' },
@@ -32,7 +37,8 @@ export default function TextEditor({
   return (
     <div className="space-y-4">
       
-      {/* Official POSE. Studio Logo Branding Toggle */}
+      {/* Official POSE. Studio Logo Branding Toggle (hidden on bespoke templates that manage their own layout chrome) */}
+      {!hideDefaultFooter && (
       <div className="bg-studio-100/80 p-3.5 rounded-2xl border border-studio-200/80 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -86,8 +92,10 @@ export default function TextEditor({
           </div>
         )}
       </div>
+      )}
 
       {/* Caption Text Input */}
+      {!hideDefaultFooter && (
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-studio-700 flex items-center gap-1.5">
           <Type className="w-3.5 h-3.5 text-studio-500" />
@@ -141,8 +149,10 @@ export default function TextEditor({
           </div>
         )}
       </div>
+      )}
 
       {/* Font Family Selection */}
+      {!hideDefaultFooter && (
       <div className="space-y-1.5">
         <label className="text-xs font-medium text-studio-700">Typography Style</label>
         <div className="grid grid-cols-2 gap-2">
@@ -163,13 +173,14 @@ export default function TextEditor({
           ))}
         </div>
       </div>
+      )}
 
       {/* Date Stamp Toggle & Custom Date */}
       <div className="bg-studio-50 p-3 rounded-2xl border border-studio-200 space-y-2.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-studio-800 flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-studio-500" />
-            Analog Date Stamp
+            {hideDefaultFooter ? 'Edition / Issue Date' : 'Analog Date Stamp'}
           </span>
           <input
             type="checkbox"
@@ -191,6 +202,7 @@ export default function TextEditor({
       </div>
 
       {/* Decorative Barcode Toggle */}
+      {!hideDefaultFooter && (
       <div className="bg-studio-50 p-3 rounded-2xl border border-studio-200 flex items-center justify-between">
         <span className="text-xs font-medium text-studio-800 flex items-center gap-1.5">
           <Barcode className="w-4 h-4 text-studio-500" />
@@ -203,6 +215,70 @@ export default function TextEditor({
           className="w-4 h-4 rounded text-studio-900 accent-studio-900 cursor-pointer"
         />
       </div>
+      )}
+
+      {/* Template-Specific Editable Text — Shown ONLY for variants that actually render editable metadata */}
+      {hasTemplateMeta && onChangeTemplateMeta && (
+        <div className="bg-studio-100/80 p-3.5 rounded-2xl border border-studio-200/80 space-y-2.5">
+          <div className="flex items-center gap-1.5 text-xs font-bold text-studio-900">
+            <Award className="w-3.5 h-3.5 text-rosewood" />
+            <span>Template Typography & Labels</span>
+          </div>
+
+          <div className="space-y-2">
+            <div>
+              <label className="text-[10px] font-mono text-studio-500 uppercase">
+                {templateVariant === 'wanted' ? 'Poster Banner' : templateVariant === 'postcard' ? 'Postal Stamp / Air Mail' : 'Masthead / Main Title'}
+              </label>
+              <input
+                type="text"
+                value={templateMeta.masthead || ''}
+                onChange={(e) => onChangeTemplateMeta('masthead', e.target.value)}
+                maxLength={36}
+                className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-studio-200 bg-white text-xs text-studio-900 focus:outline-none focus:border-studio-900"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-mono text-studio-500 uppercase">
+                {templateVariant === 'wanted' ? 'Sub-Banner' : templateVariant === 'receipt' ? 'Receipt Footer Note' : 'Headline / Card Title'}
+              </label>
+              <input
+                type="text"
+                value={templateMeta.headline || ''}
+                onChange={(e) => onChangeTemplateMeta('headline', e.target.value)}
+                maxLength={44}
+                className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-studio-200 bg-white text-xs text-studio-900 focus:outline-none focus:border-studio-900"
+              />
+            </div>
+            <div>
+              <label className="text-[10px] font-mono text-studio-500 uppercase">
+                {templateVariant === 'wanted' ? 'Reward Heading' : templateVariant === 'postcard' ? 'Destination / From' : 'Edition / Subhead'}
+              </label>
+              <input
+                type="text"
+                value={templateMeta.subheadline || ''}
+                onChange={(e) => onChangeTemplateMeta('subheadline', e.target.value)}
+                maxLength={54}
+                className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-studio-200 bg-white text-xs text-studio-900 focus:outline-none focus:border-studio-900"
+              />
+            </div>
+            {['newspaper', 'wanted', 'postcard'].includes(templateVariant) && (
+              <div>
+                <label className="text-[10px] font-mono text-studio-500 uppercase">
+                  {templateVariant === 'newspaper' ? 'Story Lead / Column Title' : templateVariant === 'postcard' ? 'Handwritten Message' : 'Reward Amount'}
+                </label>
+                <input
+                  type="text"
+                  value={templateMeta.locationText || ''}
+                  onChange={(e) => onChangeTemplateMeta('locationText', e.target.value)}
+                  maxLength={80}
+                  className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-studio-200 bg-white text-xs text-studio-900 focus:outline-none focus:border-studio-900"
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
     </div>
   );

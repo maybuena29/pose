@@ -102,7 +102,7 @@ export default function StickerSelector({ onAddSticker, stickers = [], onClearSt
       </div>
 
       <p className="text-[10px] text-studio-400 font-mono text-center">
-        💡 Tap a sticker on the canvas to rotate, resize, or delete it!
+        💡 Tap a sticker on the canvas to rotate, resize, or press Delete to remove it!
       </p>
     </div>
   );

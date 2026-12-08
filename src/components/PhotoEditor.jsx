@@ -53,6 +53,7 @@ export default function PhotoEditor({
   const [logoPosition, setLogoPosition] = useState('bottom'); // 'bottom' | 'top'
   const [fontStyle, setFontStyle] = useState(initialThemeObj.fontStyle || 'sans');
   const [stickers, setStickers] = useState([]);
+  const [selectedStickerId, setSelectedStickerId] = useState(null);
 
   // Sync when user selects a new layout or theme from outside
   useEffect(() => {
@@ -234,7 +235,13 @@ export default function PhotoEditor({
 
       if ((e.key === 'Delete' || e.key === 'Backspace') && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const st = shortcutStateRef.current;
-        if (st.isCameraOpen || st.isExportOpen || st.cropModalSlotIndex !== null || st.selectedSlotIndex === null) return;
+        if (st.isCameraOpen || st.isExportOpen || st.cropModalSlotIndex !== null) return;
+        if (st.selectedStickerId && st.stickers?.some((s) => s.id === st.selectedStickerId)) {
+          e.preventDefault();
+          handleRemoveSticker(st.selectedStickerId);
+          return;
+        }
+        if (st.selectedSlotIndex === null) return;
         if (st.interactionMode === 'frame') {
           if (!st.slotOverrides[st.selectedSlotIndex]?.deleted) {
             e.preventDefault();
@@ -437,6 +444,8 @@ export default function PhotoEditor({
       recordHistory({ stickers: updated });
       return updated;
     });
+    setSelectedStickerId(stk.id);
+    setSelectedSlotIndex(null);
   };
 
   const handleUpdateSticker = (id, updates) => {
@@ -453,6 +462,7 @@ export default function PhotoEditor({
       recordHistory({ stickers: updated });
       return updated;
     });
+    setSelectedStickerId((prev) => (prev === id ? null : prev));
   };
 
   const handleDuplicateSticker = (id) => {
@@ -467,6 +477,7 @@ export default function PhotoEditor({
       };
       const updated = [...prev, copy];
       recordHistory({ stickers: updated });
+      setSelectedStickerId(copy.id);
       return updated;
     });
   };
@@ -638,6 +649,8 @@ export default function PhotoEditor({
 
   shortcutStateRef.current = {
     selectedSlotIndex,
+    selectedStickerId,
+    stickers,
     interactionMode,
     photos,
     slotOverrides,
@@ -680,9 +693,23 @@ export default function PhotoEditor({
     const chosen = THEMES.find((t) => t.id === id);
     const nextCaption = chosen?.defaultCaption || '';
     const nextFont = chosen?.fontStyle || 'sans';
+    const nextLayoutId = chosen?.recommendedLayout || layoutId;
     setCaption(nextCaption);
     setFontStyle(nextFont);
-    recordHistory({ themeId: id, customTheme: {}, caption: nextCaption, fontStyle: nextFont });
+    if (chosen?.recommendedLayout) {
+      setLayoutId(chosen.recommendedLayout);
+      setSlotOverrides({});
+      setExtraFrames([]);
+    }
+    recordHistory({
+      themeId: id,
+      layoutId: nextLayoutId,
+      slotOverrides: chosen?.recommendedLayout ? {} : slotOverrides,
+      extraFrames: chosen?.recommendedLayout ? [] : extraFrames,
+      customTheme: {},
+      caption: nextCaption,
+      fontStyle: nextFont,
+    });
   };
 
   const handleFontStyleChange = (nextFont) => {
@@ -697,6 +724,22 @@ export default function PhotoEditor({
   const handleChangeCustomTheme = (k, v) => {
     setCustomTheme((prev) => {
       const updated = { ...prev, [k]: v };
+      scheduleHistoryRecord({ customTheme: updated });
+      return updated;
+    });
+  };
+
+  const handleChangeTemplateMeta = (metaKey, metaVal) => {
+    setCustomTheme((prev) => {
+      const activeThemeObj = THEMES.find((t) => t.id === themeId) || {};
+      const updated = {
+        ...prev,
+        templateMeta: {
+          ...(activeThemeObj.templateMeta || {}),
+          ...(prev.templateMeta || {}),
+          [metaKey]: metaVal,
+        },
+      };
       scheduleHistoryRecord({ customTheme: updated });
       return updated;
     });
@@ -1088,7 +1131,10 @@ export default function PhotoEditor({
             customTheme={customTheme}
             photos={photos}
             selectedSlotIndex={selectedSlotIndex}
-            onSelectSlot={(idx) => setSelectedSlotIndex(idx)}
+            onSelectSlot={(idx) => {
+              setSelectedSlotIndex(idx);
+              if (idx !== null) setSelectedStickerId(null);
+            }}
             onUpdatePhotoAdjustment={handleUpdatePhotoAdjustment}
             onRemovePhotoFromSlot={handleRemovePhotoFromSlot}
             onDropPhotoToSlot={handleDropPhotoToSlot}
@@ -1111,6 +1157,8 @@ export default function PhotoEditor({
             showLogo={showLogo}
             logoPosition={logoPosition}
             stickers={stickers}
+            selectedStickerId={selectedStickerId}
+            onSelectSticker={setSelectedStickerId}
             onUpdateSticker={handleUpdateSticker}
             onRemoveSticker={handleRemoveSticker}
             onDuplicateSticker={handleDuplicateSticker}
@@ -1227,6 +1275,19 @@ export default function PhotoEditor({
                   onToggleShowLogo={handleToggleLogo}
                   logoPosition={logoPosition}
                   onChangeLogoPosition={handleLogoPositionChange}
+                  templateMeta={{
+                    ...((THEMES.find((t) => t.id === themeId) || {}).templateMeta || {}),
+                    ...(customTheme.templateMeta || {}),
+                  }}
+                  templateVariant={(THEMES.find((t) => t.id === themeId) || {}).templateVariant || null}
+                  hasTemplateMeta={Boolean(
+                    (THEMES.find((t) => t.id === themeId) || {}).templateVariant
+                  )}
+                  hideDefaultFooter={Boolean(
+                    (THEMES.find((t) => t.id === themeId) || {}).templateVariant ||
+                    (THEMES.find((t) => t.id === themeId) || {}).hideDefaultFooter
+                  )}
+                  onChangeTemplateMeta={handleChangeTemplateMeta}
                 />
               )}
 
@@ -1340,6 +1401,19 @@ export default function PhotoEditor({
                 onToggleShowLogo={handleToggleLogo}
                 logoPosition={logoPosition}
                 onChangeLogoPosition={handleLogoPositionChange}
+                templateMeta={{
+                  ...((THEMES.find((t) => t.id === themeId) || {}).templateMeta || {}),
+                  ...(customTheme.templateMeta || {}),
+                }}
+                templateVariant={(THEMES.find((t) => t.id === themeId) || {}).templateVariant || null}
+                hasTemplateMeta={Boolean(
+                  (THEMES.find((t) => t.id === themeId) || {}).templateVariant
+                )}
+                hideDefaultFooter={Boolean(
+                  (THEMES.find((t) => t.id === themeId) || {}).templateVariant ||
+                  (THEMES.find((t) => t.id === themeId) || {}).hideDefaultFooter
+                )}
+                onChangeTemplateMeta={handleChangeTemplateMeta}
               />
             )}
 
@@ -1389,6 +1463,8 @@ export default function PhotoEditor({
             layoutId,
             themeId,
             printSizeId: activeLayout.defaultPrintSize,
+            layoutAspectRatio: activeLayout.aspectRatio,
+            layoutName: activeLayout.name,
             photos,
             slotOverrides,
             extraFrames,

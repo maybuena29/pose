@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { LAYOUTS, THEMES, THEME_COLLECTIONS } from '../utils/templatesData';
 import { Sparkles, Search, Heart, LayoutTemplate, X, Star } from 'lucide-react';
 import ScrollableTabs from '../components/ScrollableTabs';
+import TemplateMiniPreview from '../components/TemplateMiniPreview';
 
 const FAVORITES_KEY = 'pose_favorite_themes_v1';
 const RECENT_KEY = 'pose_recent_themes_v1';
@@ -57,8 +58,13 @@ export default function Templates({ onSelectTemplateWithTheme }) {
     onSelectTemplateWithTheme(layoutId, themeId);
   };
 
+  const collectionIds = useMemo(
+    () => THEME_COLLECTIONS.map((c) => c.id).filter((id) => id !== 'all'),
+    []
+  );
+
   const subCollections = useMemo(() => {
-    if (!['vintage', 'seasonal', 'celebration', 'aesthetic', 'essential'].includes(selectedCollection)) {
+    if (!collectionIds.includes(selectedCollection)) {
       return [];
     }
     const subs = new Set();
@@ -66,7 +72,7 @@ export default function Templates({ onSelectTemplateWithTheme }) {
       if (t.subCollection) subs.add(t.subCollection);
     });
     return ['all', ...Array.from(subs)];
-  }, [selectedCollection]);
+  }, [selectedCollection, collectionIds]);
 
   const filteredThemes = useMemo(() => {
     if (selectedCollection === 'layouts') return [];
@@ -76,7 +82,7 @@ export default function Templates({ onSelectTemplateWithTheme }) {
       if (selectedCollection === 'featured' && !t.featured) return false;
       if (selectedCollection === 'favorites' && !favorites.includes(t.id)) return false;
       if (selectedCollection === 'recent' && !recentIds.includes(t.id)) return false;
-      if (['vintage', 'seasonal', 'celebration', 'aesthetic', 'essential'].includes(selectedCollection)) {
+      if (collectionIds.includes(selectedCollection)) {
         if (t.collection !== selectedCollection) return false;
         if (selectedSubCollection !== 'all' && t.subCollection !== selectedSubCollection) return false;
       }
@@ -259,66 +265,9 @@ export default function Templates({ onSelectTemplateWithTheme }) {
                       </button>
                     </div>
 
-                    {/* Visual Mini Composition Mockup */}
-                    <div
-                      style={{
-                        backgroundColor: theme.bgColor || '#FAF9F6',
-                        backgroundImage: theme.bgType === 'gradient' ? theme.bgValue : 'none',
-                      }}
-                      className="relative w-full aspect-[2/3] rounded-2xl p-2.5 mb-3 overflow-hidden shadow-inner flex flex-col justify-between border border-black/10"
-                    >
-                      {/* Sprockets if film */}
-                      {theme.hasSprockets && (
-                        <div className="absolute inset-y-0 left-0.5 right-0.5 flex justify-between pointer-events-none opacity-80">
-                          <div className="flex flex-col justify-around">
-                            {[...Array(6)].map((_, i) => (
-                              <div key={i} className="w-1.5 h-2.5 bg-black/80 rounded-[1px]" />
-                            ))}
-                          </div>
-                          <div className="flex flex-col justify-around">
-                            {[...Array(6)].map((_, i) => (
-                              <div key={i} className="w-1.5 h-2.5 bg-black/80 rounded-[1px]" />
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      <div className="relative w-full flex-1">
-                        {layout.slots.map((s, idx) => (
-                          <div
-                            key={idx}
-                            style={{
-                              left: `${s.x * 100}%`,
-                              top: `${s.y * 100}%`,
-                              width: `${s.w * 100}%`,
-                              height: `${s.h * 100}%`,
-                              backgroundColor: theme.frameColor || '#FFFFFF',
-                              borderRadius: `${Math.min(10, theme.borderRadius || 4)}px`,
-                              borderColor: theme.innerBorderColor || 'rgba(0,0,0,0.08)',
-                            }}
-                            className="absolute border shadow-2xs flex items-center justify-center overflow-hidden"
-                          >
-                            <span className="font-mono text-[8px] opacity-30 font-semibold">
-                              #{idx + 1}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Mockup Footer */}
-                      <div
-                        style={{ color: theme.textColor || '#141413' }}
-                        className="pt-1.5 text-center flex flex-col items-center justify-center select-none"
-                      >
-                        <span className="font-serif font-black text-[8px] tracking-widest uppercase">
-                          POSE.
-                        </span>
-                        {theme.defaultCaption && (
-                          <span className="text-[7px] opacity-80 truncate max-w-full px-1">
-                            {theme.defaultCaption}
-                          </span>
-                        )}
-                      </div>
+                    {/* Real Proportion Miniature Composition Preview */}
+                    <div className="mb-3">
+                      <TemplateMiniPreview layout={layout} theme={theme} />
                     </div>
 
                     {/* Theme Details */}
@@ -362,30 +311,8 @@ export default function Templates({ onSelectTemplateWithTheme }) {
                 onClick={() => handleApplyTheme(layout.id, matchingTheme.id)}
                 className="bg-white rounded-3xl p-5 border border-studio-200 hover:border-studio-900 hover:shadow-xl active:scale-[0.99] cursor-pointer transition-all flex flex-col justify-between group text-left"
               >
-                <div className="relative w-full aspect-[2/3] bg-studio-100 rounded-2xl p-3 mb-4 overflow-hidden shadow-inner flex flex-col justify-between items-center border border-black/5">
-                  <div className="relative w-full flex-1">
-                    {layout.slots.map((s, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          left: `${s.x * 100}%`,
-                          top: `${s.y * 100}%`,
-                          width: `${s.w * 100}%`,
-                          height: `${s.h * 100}%`,
-                        }}
-                        className="absolute bg-white rounded-md border border-black/10 shadow-xs flex items-center justify-center overflow-hidden"
-                      >
-                        <span className="font-mono text-[9px] text-studio-400 font-semibold">
-                          #{idx + 1}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="pt-2 text-center select-none">
-                    <span className="font-serif font-black text-[9px] tracking-widest uppercase text-studio-900">
-                      POSE.
-                    </span>
-                  </div>
+                <div className="mb-4">
+                  <TemplateMiniPreview layout={layout} theme={matchingTheme} />
                 </div>
 
                 <div className="space-y-3">
