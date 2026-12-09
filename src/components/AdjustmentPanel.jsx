@@ -130,11 +130,10 @@ export default function AdjustmentPanel({
             onMouseUp={() => setIsComparingOriginal(false)}
             onTouchStart={() => setIsComparingOriginal(true)}
             onTouchEnd={() => setIsComparingOriginal(false)}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-studio-50 text-studio-700 text-xs font-medium shadow-xs active:bg-studio-900 active:text-white transition-all select-none"
+            className="flex items-center px-2.5 py-1.5 rounded-xl bg-white hover:bg-studio-50 text-studio-700 text-xs font-medium shadow-xs active:bg-studio-900 active:text-white transition-all select-none"
             title="Hold to view original photo"
           >
-            <Eye className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Compare</span>
+            <span>Compare</span>
           </button>
 
           {/* Reset All */}
@@ -149,20 +148,18 @@ export default function AdjustmentPanel({
       </div>
 
       <p className="text-[10px] text-studio-500 font-mono">
-        💡 Tip: You can also drag the photo directly inside its slot to pan, and zoom in/out!
+        Tip: You can also drag the photo directly inside its slot to pan, and zoom in/out.
       </p>
 
       {/* Sliders List */}
       <div className="space-y-3 max-h-72 md:max-h-none overflow-y-auto md:overflow-visible thin-scrollbar pr-1 pb-4">
         {sliders.map((s) => {
-          const Icon = s.icon;
           const val = adjustments[s.key] !== undefined ? adjustments[s.key] : (s.isZoom ? 1 : 0);
 
           return (
             <div key={s.key} className="space-y-1">
               <div className="flex items-center justify-between text-xs text-studio-700">
-                <span className="flex items-center gap-1.5 font-medium">
-                  <Icon className="w-3.5 h-3.5 text-studio-400" />
+                <span className="font-medium">
                   {s.label}
                 </span>
                 <span className="font-mono text-studio-900 font-semibold">
@@ -187,9 +184,8 @@ export default function AdjustmentPanel({
       {onRemovePhoto && (
         <button
           onClick={onRemovePhoto}
-          className="w-full py-2.5 px-3 rounded-xl border border-red-200/80 bg-red-50/70 hover:bg-red-100 text-red-600 text-xs font-semibold flex items-center justify-center gap-1.5 transition-all active:scale-98 shadow-xs"
+          className="w-full py-2.5 px-3 rounded-xl border border-red-200/80 bg-red-50/70 hover:bg-red-100 text-red-600 text-xs font-semibold flex items-center justify-center transition-all active:scale-98 shadow-xs"
         >
-          <Trash2 className="w-3.5 h-3.5" />
           <span>Remove Photo from this Slot</span>
         </button>
       )}

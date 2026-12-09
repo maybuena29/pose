@@ -75,17 +75,15 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
         <div className="mt-8 flex flex-col xs:flex-row items-center justify-center gap-3 max-w-md mx-auto">
           <button
             onClick={onStartWithCamera}
-            className="w-full xs:w-auto flex-1 py-3.5 px-6 rounded-full bg-studio-900 hover:bg-studio-800 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-studio-900/10 active:scale-95 transition-all"
+            className="w-full xs:w-auto flex-1 py-3.5 px-6 rounded-full bg-studio-900 hover:bg-studio-800 text-white font-medium text-sm flex items-center justify-center shadow-lg shadow-studio-900/10 active:scale-95 transition-all"
           >
-            <Camera className="w-4 h-4" />
             <span>Take Photos</span>
           </button>
 
           <button
             onClick={onStartWithUpload}
-            className="w-full xs:w-auto flex-1 py-3.5 px-6 rounded-full bg-white hover:bg-studio-100 text-studio-900 font-medium text-sm flex items-center justify-center gap-2 border border-studio-300 shadow-xs active:scale-95 transition-all"
+            className="w-full xs:w-auto flex-1 py-3.5 px-6 rounded-full bg-white hover:bg-studio-100 text-studio-900 font-medium text-sm flex items-center justify-center border border-studio-300 shadow-xs active:scale-95 transition-all"
           >
-            <UploadCloud className="w-4 h-4 text-studio-600" />
             <span>Upload Photos</span>
           </button>
         </div>
@@ -93,10 +91,9 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
         {/* Quick studio jump */}
         <button
           onClick={onOpenStudio}
-          className="mt-3 text-xs text-studio-500 hover:text-studio-900 font-mono flex items-center justify-center gap-1 mx-auto transition-colors"
+          className="mt-3 text-xs text-studio-500 hover:text-studio-900 font-mono flex items-center justify-center mx-auto transition-colors"
         >
           <span>Or open Studio directly</span>
-          <ArrowRight className="w-3.5 h-3.5" />
         </button>
 
         {/* Hero Interactive Photo Booth Strip Preview */}
@@ -171,10 +168,9 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
           </div>
           <button
             onClick={onNavigateToTemplates || (() => onSelectTemplate('strip_4'))}
-            className="text-xs font-semibold text-studio-900 hover:text-studio-600 flex items-center gap-1 font-mono"
+            className="text-xs font-semibold text-studio-900 hover:text-studio-600 font-mono"
           >
             <span>View All Templates</span>
-            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -370,16 +366,14 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
           <div className="pt-2 flex flex-col xs:flex-row items-center justify-center gap-3">
             <button
               onClick={onStartWithCamera}
-              className="py-3 px-6 rounded-full bg-white text-studio-900 hover:bg-studio-100 font-semibold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all"
+              className="py-3 px-6 rounded-full bg-white text-studio-900 hover:bg-studio-100 font-semibold text-xs flex items-center justify-center active:scale-95 transition-all"
             >
-              <Camera className="w-4 h-4" />
               <span>Open Photo Booth</span>
             </button>
             <button
               onClick={onStartWithUpload}
-              className="py-3 px-6 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center justify-center gap-2 border border-white/20 active:scale-95 transition-all"
+              className="py-3 px-6 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center justify-center border border-white/20 active:scale-95 transition-all"
             >
-              <UploadCloud className="w-4 h-4" />
               <span>Upload from Device</span>
             </button>
           </div>

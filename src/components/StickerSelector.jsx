@@ -57,9 +57,8 @@ export default function StickerSelector({ onAddSticker, stickers = [], onClearSt
         {stickers.length > 0 && (
           <button
             onClick={onClearStickers}
-            className="text-red-500 hover:text-red-700 flex items-center gap-1 font-mono text-[11px]"
+            className="text-red-500 hover:text-red-700 font-mono text-[11px]"
           >
-            <Trash2 className="w-3 h-3" />
             Clear ({stickers.length})
           </button>
         )}
@@ -102,7 +101,7 @@ export default function StickerSelector({ onAddSticker, stickers = [], onClearSt
       </div>
 
       <p className="text-[10px] text-studio-400 font-mono text-center">
-        💡 Tap a sticker on the canvas to rotate, resize, or press Delete to remove it!
+        Tip: Tap a sticker on the canvas to rotate, resize, or press Delete to remove it.
       </p>
     </div>
   );

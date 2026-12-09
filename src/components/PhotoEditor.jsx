@@ -819,11 +819,10 @@ export default function PhotoEditor({
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
             onClick={onNavigateHome}
-            className="flex items-center gap-1 px-2 py-1.5 rounded-full hover:bg-studio-100 text-studio-700 text-xs font-medium transition-colors"
+            className="flex items-center px-2.5 py-1.5 rounded-full hover:bg-studio-100 text-studio-700 text-xs font-medium transition-colors"
             title="Back to Home & Templates"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="hidden xs:inline">Home</span>
+            <span>Home</span>
           </button>
           <div>
             <h2 className="font-serif font-bold text-sm sm:text-base text-studio-900 leading-tight">
@@ -865,27 +864,24 @@ export default function PhotoEditor({
           {selectedSlotIndex !== null && currentPhoto?.url && (
             <button
               onClick={() => handleRemovePhotoFromSlot(selectedSlotIndex)}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-medium transition-all active:scale-95"
+              className="flex items-center px-2.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-medium transition-all active:scale-95"
               title="Remove Image from current slot"
             >
-              <Trash2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Remove</span>
+              <span>Remove</span>
             </button>
           )}
 
           <button
             onClick={() => setIsCameraOpen(true)}
-            className="flex items-center gap-1 px-3 py-1.5 rounded-full bg-studio-100 hover:bg-studio-200 text-studio-800 text-xs font-medium transition-all"
+            className="flex items-center px-3 py-1.5 rounded-full bg-studio-100 hover:bg-studio-200 text-studio-800 text-xs font-medium transition-all"
           >
-            <Camera className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Camera</span>
+            <span>Camera</span>
           </button>
 
           <button
             onClick={() => setIsExportOpen(true)}
-            className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-4 py-1.5 rounded-full bg-studio-900 hover:bg-studio-800 text-white text-xs font-semibold shadow-sm active:scale-95 transition-all"
+            className="flex items-center px-3 sm:px-4 py-1.5 rounded-full bg-studio-900 hover:bg-studio-800 text-white text-xs font-semibold shadow-sm active:scale-95 transition-all"
           >
-            <Download className="w-3.5 h-3.5" />
             <span>Export</span>
           </button>
 
@@ -920,7 +916,6 @@ export default function PhotoEditor({
       {/* MOBILE-FIRST Top Tool Tabs (Positioned below header so bottom-right badges never overlap tools) */}
       <div className="md:hidden bg-white/95 backdrop-blur-lg border-b border-studio-200/80 px-2 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar z-20 flex-shrink-0">
         {mobileTools.map((tool) => {
-          const Icon = tool.icon;
           const isActive = isMobileSheetOpen && activeTool === tool.id;
 
           return (
@@ -934,13 +929,12 @@ export default function PhotoEditor({
                   setIsMobileSheetOpen(true);
                 }
               }}
-              className={`flex items-center justify-center gap-1.5 flex-shrink-0 py-1.5 px-2.5 rounded-full transition-all touch-manipulation ${
+              className={`flex items-center justify-center flex-shrink-0 py-1.5 px-3 rounded-full transition-all touch-manipulation ${
                 isActive
                   ? 'bg-studio-900 text-white font-semibold shadow-xs'
                   : 'bg-studio-100/80 text-studio-700 hover:bg-studio-200/70'
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
               <span className="text-[11px] whitespace-nowrap">{tool.label}</span>
             </button>
           );
@@ -1086,10 +1080,9 @@ export default function PhotoEditor({
               {clipboardItem && (
                 <button
                   onClick={() => handlePasteClipboard()}
-                  className="px-2 py-0.5 flex-shrink-0 rounded-full text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 flex items-center gap-1 transition-colors touch-manipulation"
+                  className="px-2 py-0.5 flex-shrink-0 rounded-full text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors touch-manipulation"
                   title={clipboardItem.type === 'frame' ? 'Paste copied frame (Ctrl+V)' : 'Paste copied photo into selected slot (Ctrl+V)'}
                 >
-                  <ClipboardPaste className="w-3 h-3" />
                   <span>{clipboardItem.type === 'frame' ? 'Paste Frame' : 'Paste'}</span>
                 </button>
               )}
@@ -1099,26 +1092,24 @@ export default function PhotoEditor({
             <div className="flex items-center bg-white/85 backdrop-blur-md p-0.5 rounded-full border border-studio-200 shadow-2xs text-[11px] font-medium">
               <button
                 onClick={() => setInteractionMode('photo')}
-                className={`px-2.5 py-1 rounded-full transition-all flex items-center gap-1 ${
+                className={`px-2.5 py-1 rounded-full transition-all ${
                   interactionMode === 'photo'
                     ? 'bg-studio-900 text-white font-semibold'
                     : 'text-studio-600 hover:text-studio-900'
                 }`}
                 title="Drag pans photo inside its frame"
               >
-                <ImageIcon className="w-3 h-3" />
                 <span>Photo</span>
               </button>
               <button
                 onClick={() => setInteractionMode('frame')}
-                className={`px-2.5 py-1 rounded-full transition-all flex items-center gap-1 ${
+                className={`px-2.5 py-1 rounded-full transition-all ${
                   interactionMode === 'frame'
                     ? 'bg-blue-600 text-white font-semibold'
                     : 'text-studio-600 hover:text-studio-900'
                 }`}
                 title="Drag moves or resizes the frame itself"
               >
-                <Move className="w-3 h-3" />
                 <span>Frame</span>
               </button>
             </div>

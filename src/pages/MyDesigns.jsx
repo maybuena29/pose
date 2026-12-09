@@ -15,8 +15,7 @@ export default function MyDesigns({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-studio-200">
         <div>
-          <h1 className="font-serif font-bold text-2xl sm:text-4xl text-studio-900 flex items-center gap-2">
-            <Heart className="w-6 h-6 text-rosewood" />
+          <h1 className="font-serif font-bold text-2xl sm:text-4xl text-studio-900">
             My Session Designs
           </h1>
           <p className="text-xs sm:text-sm text-studio-500 mt-1">
@@ -27,9 +26,8 @@ export default function MyDesigns({
         {sessionDesigns.length > 0 && (
           <button
             onClick={onClearSessionDesigns}
-            className="self-start sm:self-auto px-3.5 py-1.5 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium flex items-center gap-1.5 transition-colors"
+            className="self-start sm:self-auto px-3.5 py-1.5 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium transition-colors"
           >
-            <Trash2 className="w-3.5 h-3.5" />
             <span>Clear Session</span>
           </button>
         )}
@@ -62,9 +60,8 @@ export default function MyDesigns({
           </div>
           <button
             onClick={onOpenStudio}
-            className="py-2.5 px-6 rounded-full bg-studio-900 text-white font-medium text-xs inline-flex items-center gap-2 hover:bg-studio-800 active:scale-95 transition-all shadow-sm"
+            className="py-2.5 px-6 rounded-full bg-studio-900 text-white font-medium text-xs inline-flex items-center hover:bg-studio-800 active:scale-95 transition-all shadow-sm"
           >
-            <Sparkles className="w-3.5 h-3.5" />
             <span>Open Studio</span>
           </button>
         </div>
@@ -93,14 +90,13 @@ export default function MyDesigns({
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     onClick={() => downloadCompositionImage(design, 'png')}
-                    className="py-2 px-3 rounded-xl bg-studio-900 text-white text-xs font-medium flex items-center justify-center gap-1 hover:bg-studio-800 active:scale-95 transition-all"
+                    className="py-2 px-3 rounded-xl bg-studio-900 text-white text-xs font-medium flex items-center justify-center hover:bg-studio-800 active:scale-95 transition-all"
                   >
-                    <Download className="w-3 h-3" />
                     <span>PNG</span>
                   </button>
                   <button
                     onClick={() => exportToPdf(design)}
-                    className="py-2 px-3 rounded-xl bg-studio-100 text-studio-900 text-xs font-medium flex items-center justify-center gap-1 border border-studio-200 hover:bg-studio-200 active:scale-95 transition-all"
+                    className="py-2 px-3 rounded-xl bg-studio-100 text-studio-900 text-xs font-medium flex items-center justify-center border border-studio-200 hover:bg-studio-200 active:scale-95 transition-all"
                   >
                     <span>PDF</span>
                   </button>
@@ -108,9 +104,8 @@ export default function MyDesigns({
 
                 <button
                   onClick={() => printComposition(design)}
-                  className="w-full py-2 px-3 rounded-xl bg-white border border-studio-300 text-studio-800 text-xs font-medium flex items-center justify-center gap-1 hover:bg-studio-50 active:scale-95 transition-all"
+                  className="w-full py-2 px-3 rounded-xl bg-white border border-studio-300 text-studio-800 text-xs font-medium flex items-center justify-center hover:bg-studio-50 active:scale-95 transition-all"
                 >
-                  <Printer className="w-3.5 h-3.5" />
                   <span>Print Directly</span>
                 </button>
               </div>

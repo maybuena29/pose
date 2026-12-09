@@ -71,8 +71,7 @@ export default function BackgroundSelector({
       {/* If custom image background is currently applied */}
       {currentTheme.bgType === 'image' && (
         <div className="flex items-center justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800">
-          <span className="flex items-center gap-1.5 font-medium truncate">
-            <ImageIcon className="w-3.5 h-3.5" />
+          <span className="font-medium truncate">
             Custom Image Background Active
           </span>
           <button

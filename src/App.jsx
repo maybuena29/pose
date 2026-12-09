@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import Navbar from './components/Navbar';
-import BottomNav from './components/BottomNav';
 import CameraCapture from './components/CameraCapture';
 import ImageUploader from './components/ImageUploader';
 import Home from './pages/Home';
@@ -120,6 +119,20 @@ export default function App() {
         )}
       </main>
 
+      {/* Site Footer: Visible on browsing pages with automatic current year & Netlify badge clearance */}
+      {activePage !== 'studio' && (
+        <footer className="border-t border-studio-200/70 bg-studio-50 px-4 sm:px-8 pt-6 pb-14 sm:pb-8 text-center no-print">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-studio-500">
+            <p className="font-medium text-studio-700">
+              &copy; {new Date().getFullYear()} Benjie Maybuena. All rights reserved.
+            </p>
+            <p className="text-[11px] font-mono text-studio-400">
+              POSE. Digital Self-Photo Studio
+            </p>
+          </div>
+        </footer>
+      )}
+
       {/* Direct Camera Capture Modal (when launched from Home) */}
       {isDirectCameraOpen && (
         <CameraCapture
@@ -155,15 +168,6 @@ export default function App() {
             </button>
           </div>
         </div>
-      )}
-
-      {/* Mobile-First Bottom Navigation Bar: Hidden inside Studio to avoid redundant stacked toolbars */}
-      {activePage !== 'studio' && (
-        <BottomNav
-          activePage={activePage}
-          setActivePage={setActivePage}
-          isCameraOpen={isDirectCameraOpen}
-        />
       )}
 
     </div>

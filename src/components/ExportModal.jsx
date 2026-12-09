@@ -125,8 +125,7 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
                   <div className="flex items-center justify-between gap-1">
                     <p className="text-xs font-semibold text-studio-900 truncate">{size.name}</p>
                     {isRecommended && (
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-rosewood/15 text-rosewood text-[9px] font-bold uppercase tracking-wide flex-shrink-0">
-                        <Sparkles className="w-2.5 h-2.5" />
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-rosewood/15 text-rosewood text-[9px] font-bold uppercase tracking-wide flex-shrink-0">
                         Best
                       </span>
                     )}
@@ -171,36 +170,32 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
           <button
             onClick={() => handleDownload('png')}
             disabled={isProcessing}
-            className="py-3 px-3 rounded-2xl bg-studio-900 text-white font-medium text-xs flex items-center justify-center gap-1.5 hover:bg-studio-800 active:scale-95 transition-all disabled:opacity-50"
+            className="py-3 px-3 rounded-2xl bg-studio-900 text-white font-medium text-xs flex items-center justify-center hover:bg-studio-800 active:scale-95 transition-all disabled:opacity-50"
           >
-            {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-            <span>PNG</span>
+            <span>{isProcessing ? 'Exporting...' : 'PNG'}</span>
           </button>
 
           <button
             onClick={() => handleDownload('jpg')}
             disabled={isProcessing}
-            className="py-3 px-3 rounded-2xl bg-studio-100 hover:bg-studio-200/80 text-studio-900 font-medium text-xs flex items-center justify-center gap-1.5 border border-studio-200 active:scale-95 transition-all disabled:opacity-50"
+            className="py-3 px-3 rounded-2xl bg-studio-100 hover:bg-studio-200/80 text-studio-900 font-medium text-xs flex items-center justify-center border border-studio-200 active:scale-95 transition-all disabled:opacity-50"
           >
-            <ImageIcon className="w-4 h-4 text-studio-600" />
             <span>JPG</span>
           </button>
 
           <button
             onClick={() => handleDownload('pdf')}
             disabled={isProcessing}
-            className="py-3 px-3 rounded-2xl bg-studio-100 hover:bg-studio-200/80 text-studio-900 font-medium text-xs flex items-center justify-center gap-1.5 border border-studio-200 active:scale-95 transition-all disabled:opacity-50"
+            className="py-3 px-3 rounded-2xl bg-studio-100 hover:bg-studio-200/80 text-studio-900 font-medium text-xs flex items-center justify-center border border-studio-200 active:scale-95 transition-all disabled:opacity-50"
           >
-            <FileText className="w-4 h-4 text-rosewood" />
             <span>PDF</span>
           </button>
 
           <button
             onClick={handlePrint}
             disabled={isProcessing}
-            className="py-3 px-3 rounded-2xl bg-studio-100 hover:bg-studio-200/80 text-studio-900 font-medium text-xs flex items-center justify-center gap-1.5 border border-studio-200 active:scale-95 transition-all disabled:opacity-50"
+            className="py-3 px-3 rounded-2xl bg-studio-100 hover:bg-studio-200/80 text-studio-900 font-medium text-xs flex items-center justify-center border border-studio-200 active:scale-95 transition-all disabled:opacity-50"
           >
-            <Printer className="w-4 h-4 text-studio-700" />
             <span>Print</span>
           </button>
         </div>

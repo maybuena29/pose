@@ -124,11 +124,11 @@ export default function Templates({ onSelectTemplateWithTheme }) {
 
   const primaryTabs = [
     { id: 'all', label: `All Themes (${THEMES.length})` },
-    { id: 'featured', label: '✨ Featured' },
+    { id: 'featured', label: 'Featured' },
     ...THEME_COLLECTIONS.filter((c) => c.id !== 'all'),
-    { id: 'favorites', label: `♥ Favorites (${favorites.length})` },
-    { id: 'recent', label: '🕒 Recently Used' },
-    { id: 'layouts', label: `📐 Layouts (${LAYOUTS.length})` },
+    { id: 'favorites', label: `Favorites (${favorites.length})` },
+    { id: 'recent', label: 'Recently Used' },
+    { id: 'layouts', label: `Layouts (${LAYOUTS.length})` },
   ];
 
   return (
@@ -240,8 +240,7 @@ export default function Templates({ onSelectTemplateWithTheme }) {
                           </span>
                         )}
                         {theme.featured && !theme.isNew && (
-                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-mono uppercase tracking-wider flex items-center gap-0.5">
-                            <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
+                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[9px] font-mono uppercase tracking-wider">
                             Featured
                           </span>
                         )}
@@ -286,9 +285,8 @@ export default function Templates({ onSelectTemplateWithTheme }) {
                           e.stopPropagation();
                           handleApplyTheme(layout.id, theme.id);
                         }}
-                        className="w-full py-2 px-3 rounded-xl bg-studio-900 text-white font-medium text-xs flex items-center justify-center gap-1.5 hover:bg-studio-800 active:scale-95 transition-all shadow-xs"
+                        className="w-full py-2 px-3 rounded-xl bg-studio-900 text-white font-medium text-xs flex items-center justify-center hover:bg-studio-800 active:scale-95 transition-all shadow-xs"
                       >
-                        <Sparkles className="w-3 h-3" />
                         <span>Use Template</span>
                       </button>
                     </div>
@@ -335,9 +333,8 @@ export default function Templates({ onSelectTemplateWithTheme }) {
                       e.stopPropagation();
                       handleApplyTheme(layout.id, matchingTheme.id);
                     }}
-                    className="w-full py-2.5 px-4 rounded-xl bg-studio-900 text-white font-medium text-xs flex items-center justify-center gap-1.5 hover:bg-studio-800 active:scale-95 transition-all shadow-xs"
+                    className="w-full py-2.5 px-4 rounded-xl bg-studio-900 text-white font-medium text-xs flex items-center justify-center hover:bg-studio-800 active:scale-95 transition-all shadow-xs"
                   >
-                    <LayoutTemplate className="w-3.5 h-3.5" />
                     <span>Use This Layout</span>
                   </button>
                 </div>
