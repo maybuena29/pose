@@ -8,6 +8,21 @@
  * - Instant and automatic cleanup on reset or unload.
  */
 
+// Strict raster-only MIME whitelist (blocks active formats like image/svg+xml)
+export const ALLOWED_RASTER_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+
+/**
+ * Validates that an uploaded/dropped File is a safe raster image format
+ */
+export function isAllowedRasterImageFile(file) {
+  if (!file) return false;
+  const mime = typeof file.type === 'string' ? file.type.toLowerCase().trim() : '';
+  if (mime) {
+    return ALLOWED_RASTER_MIME_TYPES.includes(mime);
+  }
+  return /\.(jpe?g|png|webp)$/i.test(file.name || '');
+}
+
 // Track allocated Object URLs in current session for complete revocation
 const activeObjectUrls = new Set();
 

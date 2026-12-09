@@ -9,9 +9,17 @@ import { PRINT_SIZES } from './templatesData';
 export async function printComposition(options) {
   const canvas = await renderCompositionToCanvas(options);
   const dataUrl = canvas.toDataURL('image/png');
+  canvas.width = 0;
+  canvas.height = 0;
   const chosenPrintSize = PRINT_SIZES.find(p => p.id === options.printSizeId) || PRINT_SIZES[0];
+  const widthInches = Number(chosenPrintSize.widthInches) || 4;
+  const heightInches = Number(chosenPrintSize.heightInches) || 6;
 
-  // Create an invisible iframe for isolated printing
+  if (!dataUrl.startsWith('data:image/png;base64,')) {
+    throw new Error('Invalid print image payload');
+  }
+
+  // Create an invisible iframe and populate via safe DOM nodes (no doc.write HTML interpolation)
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
   iframe.style.right = '0';
@@ -19,12 +27,11 @@ export async function printComposition(options) {
   iframe.style.width = '0';
   iframe.style.height = '0';
   iframe.style.border = '0';
-  document.body.appendChild(iframe);
+  iframe.setAttribute('aria-hidden', 'true');
 
-  const doc = iframe.contentWindow.document;
   const pageCss = `
     @page {
-      size: ${chosenPrintSize.widthInches}in ${chosenPrintSize.heightInches}in;
+      size: ${widthInches}in ${heightInches}in;
       margin: 0;
     }
     * {
@@ -50,30 +57,37 @@ export async function printComposition(options) {
     }
   `;
 
-  doc.open();
-  doc.write(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>POSE. — Print</title>
-        <style>${pageCss}</style>
-      </head>
-      <body>
-        <img id="printImg" src="${dataUrl}" alt="POSE Print" />
-      </body>
-    </html>
-  `);
-  doc.close();
+  const populateAndPrint = () => {
+    const doc = iframe.contentDocument || iframe.contentWindow.document;
+    if (!doc || !doc.head || !doc.body || doc.getElementById('printImg')) return;
 
-  // Wait for image inside iframe to load then trigger print
-  iframe.contentWindow.onload = () => {
-    setTimeout(() => {
-      iframe.contentWindow.focus();
-      iframe.contentWindow.print();
-      // Remove iframe after print dialog completes
+    doc.title = 'POSE. — Print';
+    const styleEl = doc.createElement('style');
+    styleEl.textContent = pageCss;
+    doc.head.appendChild(styleEl);
+
+    const imgEl = doc.createElement('img');
+    imgEl.id = 'printImg';
+    imgEl.alt = 'POSE Print';
+    imgEl.onload = () => {
       setTimeout(() => {
-        document.body.removeChild(iframe);
-      }, 3000);
-    }, 250);
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+        setTimeout(() => {
+          if (iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe);
+          }
+        }, 3000);
+      }, 250);
+    };
+    imgEl.src = dataUrl;
+    doc.body.appendChild(imgEl);
   };
+
+  iframe.onload = populateAndPrint;
+  iframe.src = 'about:blank';
+  document.body.appendChild(iframe);
+  if (iframe.contentDocument?.readyState === 'complete') {
+    populateAndPrint();
+  }
 }

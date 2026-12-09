@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { LAYOUTS, THEMES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS } from '../utils/templatesData';
 import { buildCssFilter, PRESETS } from '../utils/imageProcessing';
-import { createTrackedBlobUrl } from '../utils/privacyUtils';
+import { createTrackedBlobUrl, isAllowedRasterImageFile } from '../utils/privacyUtils';
 import { NEWSPRINT_SPECKLES } from '../utils/newspaperArtwork';
 
 export default function CanvasWorkspace({
@@ -681,8 +681,6 @@ export default function CanvasWorkspace({
   };
 
   // Direct Drag-and-Drop onto Slot Containers
-  const ALLOWED_DROP_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
-
   const handleSlotDragOver = (e, slotIndex) => {
     e.preventDefault();
     e.stopPropagation();
@@ -718,7 +716,7 @@ export default function CanvasWorkspace({
     }
 
     const files = Array.from(e.dataTransfer?.files || []);
-    const imageFile = files.find((f) => ALLOWED_DROP_TYPES.includes(f.type) || f.type.startsWith('image/'));
+    const imageFile = files.find((f) => isAllowedRasterImageFile(f));
     if (imageFile) {
       const url = createTrackedBlobUrl(imageFile);
       const newPhoto = {

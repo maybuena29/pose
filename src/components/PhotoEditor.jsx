@@ -816,22 +816,17 @@ export default function PhotoEditor({
       
       {/* Top Header / Action Bar */}
       <div className="flex items-center justify-between px-3 sm:px-4 py-2 bg-white/85 backdrop-blur-md border-b border-studio-200/80 z-20 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <button
             onClick={onNavigateHome}
-            className="flex items-center px-2.5 py-1.5 rounded-full hover:bg-studio-100 text-studio-700 text-xs font-medium transition-colors"
+            className="flex items-center px-3 py-1.5 rounded-full bg-studio-100 hover:bg-studio-200 border border-studio-200/80 text-studio-800 text-xs font-medium transition-all active:scale-95"
             title="Back to Home & Templates"
           >
             <span>Home</span>
           </button>
-          <div>
-            <h2 className="font-serif font-bold text-sm sm:text-base text-studio-900 leading-tight">
-              POSE.
-            </h2>
-            <p className="text-[10px] text-studio-400 font-mono hidden xs:block">
-              {activeLayout.name} • {selectedSlotIndex !== null ? `Slot ${selectedSlotIndex + 1}/${activeLayout.slotsCount}` : 'Full Preview'}
-            </p>
-          </div>
+          <h2 className="font-serif font-bold text-base sm:text-lg text-studio-900 leading-none tracking-tight">
+            POSE.
+          </h2>
         </div>
 
         {/* Action Controls: Undo/Redo & Export */}
@@ -1046,72 +1041,77 @@ export default function PhotoEditor({
             </button>
           )}
           
-          {/* Active Slot Selector + Photo/Frame Mode Toggle */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5 mb-1 z-10 max-w-full px-1">
-            <div className="flex items-center gap-1 bg-white/85 backdrop-blur-md p-1 rounded-full border border-studio-200 shadow-2xs overflow-x-auto no-scrollbar max-w-full">
-              <span className="text-[10px] font-mono font-medium text-studio-400 px-1.5 uppercase">
-                Slot:
-              </span>
-              {[...activeLayout.slots, ...extraFrames].map((slotObj, idx) => {
-                if (slotOverrides[idx]?.deleted || slotObj?.deleted) return null;
-                return (
+          {/* Layout Name Subtitle (Left) + Active Slot Selector & Mode Toggle */}
+          <div className="w-full max-w-3xl flex flex-wrap items-center justify-between gap-1.5 mb-1.5 z-10 px-1">
+            <p className="text-[11px] font-mono text-studio-500 truncate text-left">
+              {activeLayout.name}
+            </p>
+            <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto max-w-full">
+              <div className="flex items-center gap-1 bg-white/85 backdrop-blur-md p-1 rounded-full border border-studio-200 shadow-2xs overflow-x-auto no-scrollbar max-w-full">
+                <span className="text-[10px] font-mono font-medium text-studio-400 px-1.5 uppercase">
+                  Slot:
+                </span>
+                {[...activeLayout.slots, ...extraFrames].map((slotObj, idx) => {
+                  if (slotOverrides[idx]?.deleted || slotObj?.deleted) return null;
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => setSelectedSlotIndex(idx)}
+                      className={`w-6 h-6 flex-shrink-0 rounded-full text-xs font-mono font-bold transition-all ${
+                        selectedSlotIndex === idx
+                          ? 'bg-studio-900 text-white shadow-xs scale-105'
+                          : 'text-studio-600 hover:bg-studio-100'
+                      }`}
+                    >
+                      {idx + 1}
+                    </button>
+                  );
+                })}
+                {(Object.values(slotOverrides).some((s) => s?.deleted) || extraFrames.some((f) => f?.deleted)) && (
                   <button
-                    key={idx}
-                    onClick={() => setSelectedSlotIndex(idx)}
-                    className={`w-6 h-6 flex-shrink-0 rounded-full text-xs font-mono font-bold transition-all ${
-                      selectedSlotIndex === idx
-                        ? 'bg-studio-900 text-white shadow-xs scale-105'
-                        : 'text-studio-600 hover:bg-studio-100'
-                    }`}
+                    onClick={handleRestoreAllFrames}
+                    className="px-2 py-0.5 flex-shrink-0 rounded-full text-[10px] font-mono font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition-colors touch-manipulation"
+                    title="Restore deleted frames"
                   >
-                    {idx + 1}
+                    Restore
                   </button>
-                );
-              })}
-              {(Object.values(slotOverrides).some((s) => s?.deleted) || extraFrames.some((f) => f?.deleted)) && (
-                <button
-                  onClick={handleRestoreAllFrames}
-                  className="px-2 py-0.5 flex-shrink-0 rounded-full text-[10px] font-mono font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition-colors touch-manipulation"
-                  title="Restore deleted frames"
-                >
-                  Restore
-                </button>
-              )}
-              {clipboardItem && (
-                <button
-                  onClick={() => handlePasteClipboard()}
-                  className="px-2 py-0.5 flex-shrink-0 rounded-full text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors touch-manipulation"
-                  title={clipboardItem.type === 'frame' ? 'Paste copied frame (Ctrl+V)' : 'Paste copied photo into selected slot (Ctrl+V)'}
-                >
-                  <span>{clipboardItem.type === 'frame' ? 'Paste Frame' : 'Paste'}</span>
-                </button>
-              )}
-            </div>
+                )}
+                {clipboardItem && (
+                  <button
+                    onClick={() => handlePasteClipboard()}
+                    className="px-2 py-0.5 flex-shrink-0 rounded-full text-[10px] font-mono font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors touch-manipulation"
+                    title={clipboardItem.type === 'frame' ? 'Paste copied frame (Ctrl+V)' : 'Paste copied photo into selected slot (Ctrl+V)'}
+                  >
+                    <span>{clipboardItem.type === 'frame' ? 'Paste Frame' : 'Paste'}</span>
+                  </button>
+                )}
+              </div>
 
-            {/* Mode Toggle: Move Photo vs Move Frame */}
-            <div className="flex items-center bg-white/85 backdrop-blur-md p-0.5 rounded-full border border-studio-200 shadow-2xs text-[11px] font-medium">
-              <button
-                onClick={() => setInteractionMode('photo')}
-                className={`px-2.5 py-1 rounded-full transition-all ${
-                  interactionMode === 'photo'
-                    ? 'bg-studio-900 text-white font-semibold'
-                    : 'text-studio-600 hover:text-studio-900'
-                }`}
-                title="Drag pans photo inside its frame"
-              >
-                <span>Photo</span>
-              </button>
-              <button
-                onClick={() => setInteractionMode('frame')}
-                className={`px-2.5 py-1 rounded-full transition-all ${
-                  interactionMode === 'frame'
-                    ? 'bg-blue-600 text-white font-semibold'
-                    : 'text-studio-600 hover:text-studio-900'
-                }`}
-                title="Drag moves or resizes the frame itself"
-              >
-                <span>Frame</span>
-              </button>
+              {/* Mode Toggle: Move Photo vs Move Frame */}
+              <div className="flex items-center bg-white/85 backdrop-blur-md p-0.5 rounded-full border border-studio-200 shadow-2xs text-[11px] font-medium">
+                <button
+                  onClick={() => setInteractionMode('photo')}
+                  className={`px-2.5 py-1 rounded-full transition-all ${
+                    interactionMode === 'photo'
+                      ? 'bg-studio-900 text-white font-semibold'
+                      : 'text-studio-600 hover:text-studio-900'
+                  }`}
+                  title="Drag pans photo inside its frame"
+                >
+                  <span>Photo</span>
+                </button>
+                <button
+                  onClick={() => setInteractionMode('frame')}
+                  className={`px-2.5 py-1 rounded-full transition-all ${
+                    interactionMode === 'frame'
+                      ? 'bg-blue-600 text-white font-semibold'
+                      : 'text-studio-600 hover:text-studio-900'
+                  }`}
+                  title="Drag moves or resizes the frame itself"
+                >
+                  <span>Frame</span>
+                </button>
+              </div>
             </div>
           </div>
 

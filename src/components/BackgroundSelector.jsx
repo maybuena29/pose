@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { BACKGROUND_PATTERNS, BACKGROUND_CATEGORIES } from '../utils/backgroundsData';
 import { UploadCloud, Check, Image as ImageIcon } from 'lucide-react';
-import { createTrackedBlobUrl } from '../utils/privacyUtils';
+import { createTrackedBlobUrl, isAllowedRasterImageFile } from '../utils/privacyUtils';
 import ScrollableTabs from './ScrollableTabs';
 
 export default function BackgroundSelector({
@@ -9,6 +9,7 @@ export default function BackgroundSelector({
   onChangeBackground,
 }) {
   const [activeTab, setActiveTab] = useState('all');
+  const [uploadError, setUploadError] = useState(null);
   const bgFileInputRef = useRef(null);
 
   const customColors = [
@@ -19,8 +20,14 @@ export default function BackgroundSelector({
   ];
 
   const handleCustomBgUpload = (e) => {
+    setUploadError(null);
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
+      if (!isAllowedRasterImageFile(file)) {
+        setUploadError('Unsupported format. Please choose a JPG, PNG, or WebP image.');
+        e.target.value = '';
+        return;
+      }
       const url = createTrackedBlobUrl(file);
       onChangeBackground({
         type: 'image',
@@ -40,7 +47,7 @@ export default function BackgroundSelector({
       <input
         ref={bgFileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/jpg"
         onChange={handleCustomBgUpload}
         className="hidden"
       />
@@ -67,6 +74,10 @@ export default function BackgroundSelector({
           Browse
         </span>
       </div>
+
+      {uploadError && (
+        <p className="text-[11px] text-red-600 font-medium px-1">{uploadError}</p>
+      )}
 
       {/* If custom image background is currently applied */}
       {currentTheme.bgType === 'image' && (
