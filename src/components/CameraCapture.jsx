@@ -17,8 +17,7 @@ export default function CameraCapture({ onPhotosCaptured, onClose, maxNeeded = 4
   const [cameraError, setCameraError] = useState(null);
   const [errorDetail, setErrorDetail] = useState('');
   const [isStreaming, setIsStreaming] = useState(false);
-  const [isPreviewMirrored, setIsPreviewMirrored] = useState(true);
-  const [mirrorCaptured, setMirrorCaptured] = useState(false);
+  const [isMirrored, setIsMirrored] = useState(true);
 
   // Check if current origin is secure context (required by mobile browsers for live WebRTC)
   const isSecureContext = typeof window !== 'undefined' && (
@@ -253,7 +252,7 @@ export default function CameraCapture({ onPhotosCaptured, onClose, maxNeeded = 4
   const toggleCamera = () => {
     const nextMode = facingMode === 'user' ? 'environment' : 'user';
     setFacingMode(nextMode);
-    setIsPreviewMirrored(nextMode === 'user');
+    setIsMirrored(nextMode === 'user');
   };
 
   // Native mobile camera capture handler (works on 100% of mobile browsers, even over HTTP!)
@@ -300,8 +299,8 @@ export default function CameraCapture({ onPhotosCaptured, onClose, maxNeeded = 4
       if (isMountedRef.current) setIsFlashing(false);
     }, 200);
 
-    // Independent capture orientation: only mirror saved image if user toggled mirrorCaptured
-    if (mirrorCaptured) {
+    // Match saved photo orientation to the live viewfinder (WYSIWYG — never flips unexpectedly on capture)
+    if (isMirrored) {
       ctx.translate(canvas.width, 0);
       ctx.scale(-1, 1);
     }
@@ -328,7 +327,7 @@ export default function CameraCapture({ onPhotosCaptured, onClose, maxNeeded = 4
         resolve(newPhoto);
       }, 'image/jpeg', 0.92);
     });
-  }, [mirrorCaptured]);
+  }, [isMirrored]);
 
   // Main capture trigger
   const triggerCapture = async () => {
@@ -467,16 +466,16 @@ export default function CameraCapture({ onPhotosCaptured, onClose, maxNeeded = 4
             </button>
           )}
 
-          {/* Mirror Preview Toggle (independent of saved photo orientation) */}
+          {/* Mirror Preview & Capture Toggle (WYSIWYG) */}
           {isStreaming && (
             <button
-              onClick={() => setIsPreviewMirrored((prev) => !prev)}
+              onClick={() => setIsMirrored((prev) => !prev)}
               className={`p-2 rounded-full transition-all active:scale-95 ${
-                isPreviewMirrored
+                isMirrored
                   ? 'bg-white text-black'
                   : 'bg-white/10 hover:bg-white/20 text-white'
               }`}
-              title={isPreviewMirrored ? 'Preview Mirrored (Tap to unmirror)' : 'Preview Natural (Tap to mirror)'}
+              title={isMirrored ? 'Mirror On (Tap to switch to unmirrored)' : 'Mirror Off (Tap to mirror)'}
             >
               <FlipHorizontal2 className="w-4 h-4" />
             </button>
@@ -575,18 +574,18 @@ export default function CameraCapture({ onPhotosCaptured, onClose, maxNeeded = 4
               muted
               autoPlay
               className={`w-full h-full object-cover sm:object-contain transition-transform duration-200 ${
-                isPreviewMirrored ? '-scale-x-100' : ''
+                isMirrored ? '-scale-x-100' : ''
               }`}
             />
 
-            {/* Independent Save Orientation Pill */}
-            {isStreaming && facingMode === 'user' && (
+            {/* Synchronized Orientation Pill */}
+            {isStreaming && (
               <button
-                onClick={() => setMirrorCaptured((prev) => !prev)}
+                onClick={() => setIsMirrored((prev) => !prev)}
                 className="absolute bottom-3 right-3 z-20 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-md border border-white/15 text-[10px] font-mono text-white/80 hover:text-white transition-all"
-                title="Toggle whether captured photo is mirrored"
+                title="Toggle mirror orientation for both preview and captured photo"
               >
-                Save: {mirrorCaptured ? 'Mirrored' : 'Natural'}
+                {isMirrored ? 'Mirror: On' : 'Mirror: Off'}
               </button>
             )}
 
