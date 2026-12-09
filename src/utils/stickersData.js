@@ -9,19 +9,19 @@ function svgDataUrl(svgString) {
 
 export const STICKER_CATEGORIES = [
   { id: 'all', label: 'All Stickers' },
-  { id: 'postcards', label: '✉️ Postcards & Mail' },
-  { id: 'scrapbook', label: '📎 Scrapbook & Paper' },
-  { id: 'floral', label: '🌸 Floral & Botanical' },
-  { id: 'coquette', label: '🎀 Coquette & Ribbons' },
-  { id: 'editorial', label: '🎞️ Film & Retro' },
-  { id: 'y2k', label: '✨ Y2K & Chrome' },
-  { id: 'tape', label: '📌 Tape & Pins' },
-  { id: 'seasonal', label: '🎄 Seasonal & Party' },
-  { id: 'glasses', label: '🕶️ Funny Glasses' },
-  { id: 'headbands', label: '🐱 Ears & Hats' },
-  { id: 'face', label: '💋 Face & Props' },
-  { id: 'memes', label: '💬 Memes & Badges' },
-  { id: 'emojis', label: '💖 Emojis' },
+  { id: 'postcards', label: 'Postcards & Mail' },
+  { id: 'scrapbook', label: 'Scrapbook & Paper' },
+  { id: 'floral', label: 'Floral & Botanical' },
+  { id: 'coquette', label: 'Coquette & Ribbons' },
+  { id: 'editorial', label: 'Film & Retro' },
+  { id: 'y2k', label: 'Y2K & Chrome' },
+  { id: 'tape', label: 'Tape & Pins' },
+  { id: 'seasonal', label: 'Seasonal & Party' },
+  { id: 'glasses', label: 'Funny Glasses' },
+  { id: 'headbands', label: 'Ears & Hats' },
+  { id: 'face', label: 'Face & Props' },
+  { id: 'memes', label: 'Memes & Badges' },
+  { id: 'emojis', label: 'Emojis' },
 ];
 
 export const ALL_STICKERS = [

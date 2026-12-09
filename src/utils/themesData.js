@@ -5,7 +5,7 @@
 
 export const THEME_COLLECTIONS = [
   { id: 'all', label: 'All Collections' },
-  { id: 'filipino', label: '🇵🇭 Filipino & Vintage' },
+  { id: 'filipino', label: 'Filipino & Vintage' },
   { id: 'editorial', label: 'Editorial & Magazine' },
   { id: 'scrapbook', label: 'Scrapbook & Collage' },
   { id: 'postcards', label: 'Postcards & Mail' },

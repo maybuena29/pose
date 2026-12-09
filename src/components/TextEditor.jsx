@@ -97,8 +97,7 @@ export default function TextEditor({
       {/* Caption Text Input */}
       {!hideDefaultFooter && (
       <div className="space-y-1.5">
-        <label className="text-xs font-medium text-studio-700 flex items-center gap-1.5">
-          <Type className="w-3.5 h-3.5 text-studio-500" />
+        <label className="text-xs font-medium text-studio-700 block">
           Custom Caption / Subtitle
         </label>
         <input
@@ -178,8 +177,7 @@ export default function TextEditor({
       {/* Date Stamp Toggle & Custom Date */}
       <div className="bg-studio-50 p-3 rounded-2xl border border-studio-200 space-y-2.5">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-studio-800 flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-studio-500" />
+          <span className="text-xs font-medium text-studio-800">
             {hideDefaultFooter ? 'Edition / Issue Date' : 'Analog Date Stamp'}
           </span>
           <input
@@ -204,8 +202,7 @@ export default function TextEditor({
       {/* Decorative Barcode Toggle */}
       {!hideDefaultFooter && (
       <div className="bg-studio-50 p-3 rounded-2xl border border-studio-200 flex items-center justify-between">
-        <span className="text-xs font-medium text-studio-800 flex items-center gap-1.5">
-          <Barcode className="w-4 h-4 text-studio-500" />
+        <span className="text-xs font-medium text-studio-800">
           Korean Booth Studio Barcode
         </span>
         <input
@@ -220,8 +217,7 @@ export default function TextEditor({
       {/* Template-Specific Editable Text — Shown ONLY for variants that actually render editable metadata */}
       {hasTemplateMeta && onChangeTemplateMeta && (
         <div className="bg-studio-100/80 p-3.5 rounded-2xl border border-studio-200/80 space-y-2.5">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-studio-900">
-            <Award className="w-3.5 h-3.5 text-rosewood" />
+          <div className="text-xs font-bold text-studio-900">
             <span>Template Typography & Labels</span>
           </div>
 

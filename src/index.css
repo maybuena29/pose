@@ -89,7 +89,7 @@
   }
   
   /* Hide all UI elements when printing */
-  nav, footer, .no-print, header, button, .bottom-nav, .studio-toolbar, .studio-sidebar {
+  nav, footer, .no-print, header, button, .studio-toolbar, .studio-sidebar {
     display: none !important;
   }
 

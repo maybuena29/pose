@@ -152,10 +152,7 @@ export default function CropModal({
       <div className="bg-white rounded-3xl max-w-lg w-full max-h-[92dvh] flex flex-col overflow-hidden shadow-2xl border border-studio-200">
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-studio-200">
-          <div className="flex items-center gap-2">
-            <Crop className="w-4 h-4 text-studio-800" />
-            <h3 className="font-serif font-bold text-base text-studio-900">Crop Photo</h3>
-          </div>
+          <h3 className="font-serif font-bold text-base text-studio-900">Crop Photo</h3>
           <button
             onClick={onClose}
             className="p-1.5 rounded-full hover:bg-studio-100 text-studio-500"
@@ -244,9 +241,8 @@ export default function CropModal({
                 onResetCrop();
                 onClose();
               }}
-              className="px-3 py-2 rounded-xl border border-studio-200 bg-white hover:bg-studio-100 text-xs font-medium text-studio-700 flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl border border-studio-200 bg-white hover:bg-studio-100 text-xs font-medium text-studio-700"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset</span>
             </button>
 
@@ -262,9 +258,8 @@ export default function CropModal({
                   onApplyCrop(crop);
                   onClose();
                 }}
-                className="px-5 py-2 rounded-xl bg-studio-900 hover:bg-studio-800 text-white text-xs font-semibold flex items-center gap-1.5 shadow-xs"
+                className="px-5 py-2 rounded-xl bg-studio-900 hover:bg-studio-800 text-white text-xs font-semibold shadow-xs"
               >
-                <Check className="w-3.5 h-3.5" />
                 <span>Apply Crop</span>
               </button>
             </div>

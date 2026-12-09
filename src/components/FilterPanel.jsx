@@ -128,8 +128,7 @@ export default function FilterPanel({
       {/* Filter Intensity Slider */}
       <div className="bg-studio-100/70 p-2.5 rounded-2xl border border-studio-200/60 space-y-1">
         <div className="flex items-center justify-between text-xs">
-          <span className="font-medium text-studio-700 flex items-center gap-1.5">
-            <Sliders className="w-3.5 h-3.5 text-studio-500" />
+          <span className="font-medium text-studio-700">
             Filter Intensity
           </span>
           <span className="font-mono text-studio-900 font-semibold">{filterIntensity}%</span>

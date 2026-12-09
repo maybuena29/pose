@@ -4,13 +4,18 @@ import { LAYOUTS, THEMES } from '../utils/templatesData';
 import { PRESETS, renderFilterThumbnail } from '../utils/imageProcessing';
 import { generateSamplePhotos } from '../utils/samplePhotos';
 import { PRIVACY_STATEMENT } from '../utils/privacyUtils';
+import TemplateMiniPreview from '../components/TemplateMiniPreview';
 
 export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTemplate, onOpenStudio, onNavigateToTemplates }) {
   const featuredTemplates = [
-    { id: 'strip_4', themeId: 'minimalist', name: 'Korean 4-Cut Strip', theme: 'Minimalist Studio', tag: 'Most Popular' },
-    { id: 'grid_4', themeId: 'cute_pastel', name: '4-Cut Grid Postcard', theme: 'Blush & Pastel', tag: 'Cute Aesthetic' },
-    { id: 'polaroid', themeId: 'retro_film', name: 'Vintage Instant', theme: '35mm Analog Film', tag: 'Retro Classic' },
-    { id: 'single', themeId: 'editorial', name: 'Editorial Portrait', theme: 'Vogue Editorial', tag: 'Editorial' },
+    { id: 'newspaper_front', themeId: 'manila_chronicle', name: 'The Manila Chronicle', theme: 'Broadsheet Newspaper', tag: 'Newspaper' },
+    { id: 'newspaper_classic', themeId: 'manila_old_press', name: 'Manila Old Press', theme: 'Vintage Broadsheet', tag: 'Classic Press' },
+    { id: 'boarding_pass', themeId: 'boarding_pass_mnl', name: 'Travel Boarding Pass', theme: 'POSE Airways Ticket', tag: 'Boarding Pass' },
+    { id: 'wanted_poster', themeId: 'wanted_poster_classic', name: 'Wanted: Dead or Alive', theme: 'Charred Western Poster', tag: 'Wanted' },
+    { id: 'receipt_strip', themeId: 'receipt_thermal', name: 'Thermal Receipt Strip', theme: 'Photobooth Receipt', tag: 'Receipt' },
+    { id: 'postcard_airmail', themeId: 'postcard_airmail_vintage', name: 'Vintage Airmail Postcard', theme: 'Air Mail Postcard', tag: 'Postcard' },
+    { id: 'magazine_cover', themeId: 'atelier_editorial_noir', name: 'Atelier Fashion Cover', theme: 'Noir Editorial Issue', tag: 'Editorial' },
+    { id: 'scrapbook_layered_5', themeId: 'scrapbook_kraft_torn', name: 'Kraft Torn Paper Scrapbook', theme: 'Layered Collage (5)', tag: 'Scrapbook' },
   ];
 
   const featuredPresets = useMemo(() => PRESETS.slice(1, 7), []);
@@ -75,17 +80,15 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
         <div className="mt-8 flex flex-col xs:flex-row items-center justify-center gap-3 max-w-md mx-auto">
           <button
             onClick={onStartWithCamera}
-            className="w-full xs:w-auto flex-1 py-3.5 px-6 rounded-full bg-studio-900 hover:bg-studio-800 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-studio-900/10 active:scale-95 transition-all"
+            className="w-full xs:w-auto flex-1 py-3.5 px-6 rounded-full bg-studio-900 hover:bg-studio-800 text-white font-medium text-sm flex items-center justify-center shadow-lg shadow-studio-900/10 active:scale-95 transition-all"
           >
-            <Camera className="w-4 h-4" />
             <span>Take Photos</span>
           </button>
 
           <button
             onClick={onStartWithUpload}
-            className="w-full xs:w-auto flex-1 py-3.5 px-6 rounded-full bg-white hover:bg-studio-100 text-studio-900 font-medium text-sm flex items-center justify-center gap-2 border border-studio-300 shadow-xs active:scale-95 transition-all"
+            className="w-full xs:w-auto flex-1 py-3.5 px-6 rounded-full bg-white hover:bg-studio-100 text-studio-900 font-medium text-sm flex items-center justify-center border border-studio-300 shadow-xs active:scale-95 transition-all"
           >
-            <UploadCloud className="w-4 h-4 text-studio-600" />
             <span>Upload Photos</span>
           </button>
         </div>
@@ -93,10 +96,9 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
         {/* Quick studio jump */}
         <button
           onClick={onOpenStudio}
-          className="mt-3 text-xs text-studio-500 hover:text-studio-900 font-mono flex items-center justify-center gap-1 mx-auto transition-colors"
+          className="mt-3 text-xs text-studio-500 hover:text-studio-900 font-mono flex items-center justify-center mx-auto transition-colors"
         >
           <span>Or open Studio directly</span>
-          <ArrowRight className="w-3.5 h-3.5" />
         </button>
 
         {/* Hero Interactive Photo Booth Strip Preview */}
@@ -166,15 +168,14 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
               Featured Templates & Layouts
             </h2>
             <p className="text-xs sm:text-sm text-studio-500 mt-1">
-              Inspired by Seoul & Tokyo self-photo booths
+              Manila broadsheets, boarding passes, wanted posters, postcards & studio cuts
             </p>
           </div>
           <button
             onClick={onNavigateToTemplates || (() => onSelectTemplate('strip_4'))}
-            className="text-xs font-semibold text-studio-900 hover:text-studio-600 flex items-center gap-1 font-mono"
+            className="text-xs font-semibold text-studio-900 hover:text-studio-600 font-mono"
           >
             <span>View All Templates</span>
-            <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>
 
@@ -182,94 +183,28 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
           {featuredTemplates.map((item) => {
             const layout = LAYOUTS.find((l) => l.id === item.id) || LAYOUTS[0];
             const theme = THEMES.find((t) => t.id === item.themeId) || THEMES[0];
-            const slotPalette = [
-              'from-amber-100/90 to-stone-200/90',
-              'from-rose-100/90 to-stone-200/90',
-              'from-emerald-100/80 to-stone-200/90',
-              'from-sky-100/80 to-stone-200/90',
-            ];
 
             return (
               <div
                 key={item.id}
                 onClick={() => onSelectTemplate(item.id, item.themeId)}
-                className="group bg-white rounded-2xl p-2.5 sm:p-4 border border-studio-200 hover:border-studio-400 hover:shadow-md cursor-pointer transition-all flex flex-col justify-between"
+                className="group bg-white rounded-2xl p-2.5 sm:p-4 border border-studio-200 hover:border-studio-900 hover:shadow-md cursor-pointer transition-all flex flex-col justify-between text-left"
               >
-                <div
-                  style={{
-                    backgroundColor: theme.bgColor || '#FAF9F6',
-                    backgroundImage: theme.bgType === 'gradient' ? theme.bgValue : 'none',
-                  }}
-                  className="relative w-full aspect-[2/3] rounded-xl p-2.5 mb-3 flex flex-col justify-between overflow-hidden border border-black/10 shadow-inner group-hover:scale-[1.02] transition-transform"
-                >
-                  {/* Film Sprockets */}
-                  {theme.hasSprockets && (
-                    <div className="absolute inset-y-0 left-1 right-1 flex justify-between pointer-events-none opacity-80 z-10">
-                      <div className="flex flex-col justify-around">
-                        {[...Array(6)].map((_, i) => (
-                          <div key={i} className="w-1.5 h-2.5 bg-black/80 rounded-[1px]" />
-                        ))}
-                      </div>
-                      <div className="flex flex-col justify-around">
-                        {[...Array(6)].map((_, i) => (
-                          <div key={i} className="w-1.5 h-2.5 bg-black/80 rounded-[1px]" />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Tag Pill */}
-                  <span className="absolute top-2 right-2 z-20 text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-white/90 text-studio-800 shadow-2xs backdrop-blur-xs">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-[9px] uppercase font-mono px-2 py-0.5 rounded-full bg-studio-100 text-studio-700 tracking-wider">
                     {item.tag}
                   </span>
+                </div>
 
-                  {/* Real Layout Slots */}
-                  <div className="relative w-full flex-1">
-                    {layout.slots.map((s, idx) => (
-                      <div
-                        key={idx}
-                        style={{
-                          left: `${s.x * 100}%`,
-                          top: `${s.y * 100}%`,
-                          width: `${s.w * 100}%`,
-                          height: `${s.h * 100}%`,
-                          backgroundColor: theme.frameColor || '#FFFFFF',
-                          borderRadius: `${Math.min(8, theme.borderRadius ?? 4)}px`,
-                          borderColor: theme.innerBorderColor || 'rgba(0,0,0,0.08)',
-                        }}
-                        className="absolute border shadow-2xs overflow-hidden p-[2px]"
-                      >
-                        <div className={`w-full h-full rounded-[inherit] bg-gradient-to-br ${slotPalette[idx % slotPalette.length]} flex items-center justify-center relative`}>
-                          <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-studio-800/15" />
-                          <span className="absolute bottom-0.5 right-1 font-mono text-[7px] text-studio-700/50">
-                            0{idx + 1}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Theme Footer */}
-                  <div
-                    style={{ color: theme.textColor || '#141413' }}
-                    className="pt-1.5 text-center flex flex-col items-center justify-center select-none"
-                  >
-                    <span className="font-serif font-black text-[8px] tracking-widest uppercase">
-                      POSE.
-                    </span>
-                    {theme.defaultCaption && (
-                      <span className="text-[7px] opacity-75 truncate max-w-full px-1">
-                        {theme.defaultCaption}
-                      </span>
-                    )}
-                  </div>
+                <div className="mb-3 transition-transform duration-200 group-hover:scale-[1.015]">
+                  <TemplateMiniPreview layout={layout} theme={theme} />
                 </div>
 
                 <div>
-                  <h4 className="font-semibold text-xs sm:text-sm text-studio-900 group-hover:text-studio-700">
+                  <h4 className="font-serif font-semibold text-xs sm:text-sm text-studio-900 group-hover:text-studio-700 truncate">
                     {item.name}
                   </h4>
-                  <p className="text-[11px] text-studio-400 mt-0.5">
+                  <p className="text-[11px] text-studio-400 mt-0.5 truncate">
                     {item.theme}
                   </p>
                 </div>
@@ -370,16 +305,14 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
           <div className="pt-2 flex flex-col xs:flex-row items-center justify-center gap-3">
             <button
               onClick={onStartWithCamera}
-              className="py-3 px-6 rounded-full bg-white text-studio-900 hover:bg-studio-100 font-semibold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all"
+              className="py-3 px-6 rounded-full bg-white text-studio-900 hover:bg-studio-100 font-semibold text-xs flex items-center justify-center active:scale-95 transition-all"
             >
-              <Camera className="w-4 h-4" />
               <span>Open Photo Booth</span>
             </button>
             <button
               onClick={onStartWithUpload}
-              className="py-3 px-6 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center justify-center gap-2 border border-white/20 active:scale-95 transition-all"
+              className="py-3 px-6 rounded-full bg-white/10 hover:bg-white/20 text-white font-semibold text-xs flex items-center justify-center border border-white/20 active:scale-95 transition-all"
             >
-              <UploadCloud className="w-4 h-4" />
               <span>Upload from Device</span>
             </button>
           </div>

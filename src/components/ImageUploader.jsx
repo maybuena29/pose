@@ -1,8 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { UploadCloud, Image as ImageIcon, X, Plus, AlertCircle } from 'lucide-react';
-import { createTrackedBlobUrl } from '../utils/privacyUtils';
-
-const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg'];
+import { createTrackedBlobUrl, isAllowedRasterImageFile } from '../utils/privacyUtils';
 
 export default function ImageUploader({
   photos = [],
@@ -25,7 +23,7 @@ export default function ImageUploader({
     const invalidFiles = [];
 
     Array.from(files).forEach((file) => {
-      if (ALLOWED_TYPES.includes(file.type.toLowerCase())) {
+      if (isAllowedRasterImageFile(file)) {
         const url = createTrackedBlobUrl(file);
         validPhotos.push({
           id: `up_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
@@ -84,7 +82,7 @@ export default function ImageUploader({
   const handleReplaceFileChange = (e) => {
     if (e.target.files && e.target.files[0] && replacingPhotoId) {
       const file = e.target.files[0];
-      if (ALLOWED_TYPES.includes(file.type.toLowerCase())) {
+      if (isAllowedRasterImageFile(file)) {
         const url = createTrackedBlobUrl(file);
         onPhotoReplaced(replacingPhotoId, {
           id: replacingPhotoId,
