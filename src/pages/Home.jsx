@@ -47,7 +47,7 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
 
   const workflowSteps = [
     { num: '01', title: 'Capture', desc: 'Shoot directly using your device camera with timer & 4-cut burst, or upload existing photos.' },
-    { num: '02', title: 'Customize', desc: 'Apply vintage film, moody, or aesthetic Korean presets. Fine-tune grain, warmth, and vignette.' },
+    { num: '02', title: 'Customize', desc: 'Apply vintage film, editorial, or moody studio presets. Fine-tune grain, warmth, and vignette.' },
     { num: '03', title: 'Create', desc: 'Pick from 4-cut strips, grids, or polaroids. Add cute stickers, custom date stamps, and captions.' },
     { num: '04', title: 'Download & Print', desc: 'Export crystal-clear 300 DPI PNG, JPG, or PDF ready for 2×6" strips or standard photo paper.' },
   ];
@@ -61,7 +61,7 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
         {/* Aesthetic pill tag */}
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-studio-100 border border-studio-200 text-studio-700 text-xs font-mono mb-4 animate-fade-in">
           <span className="w-2 h-2 rounded-full bg-rosewood" />
-          <span>Korean-Style Digital Self-Photo Studio</span>
+          <span>Minimalist Digital Self-Photo Studio</span>
         </div>
 
         {/* Brand Title & Tagline */}
@@ -130,7 +130,7 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
                 POSE.
               </p>
               <p className="font-mono text-[9px] text-studio-400 mt-0.5">
-                2026.11.23 • KOREAN 4-CUT
+                {new Date().getFullYear()}.11.23 • 4-CUT STUDIO
               </p>
             </div>
           </div>

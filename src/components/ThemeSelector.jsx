@@ -238,7 +238,7 @@ export default function ThemeSelector({
               {[
                 { label: 'Sharp (0)', value: 0, desc: 'Classic Square' },
                 { label: 'Subtle (4)', value: 4, desc: 'Minimal' },
-                { label: 'Round (10)', value: 10, desc: 'Korean Booth' },
+                { label: 'Round (10)', value: 10, desc: 'Soft Frame' },
                 { label: 'Pill (20)', value: 20, desc: 'Soft Curve' },
               ].map((r) => (
                 <button
