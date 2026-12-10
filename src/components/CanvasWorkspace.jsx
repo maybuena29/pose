@@ -3,7 +3,7 @@ import {
   ZoomIn, ZoomOut, Maximize2, Move, RotateCw, RotateCcw, 
   Trash2, Plus, Crop, Copy, ClipboardPaste, ArrowUp, ArrowDown, RefreshCw
 } from 'lucide-react';
-import { LAYOUTS, THEMES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS } from '../utils/templatesData';
+import { LAYOUTS, THEMES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS, getEffectiveSheetRadius } from '../utils/templatesData';
 import { buildCssFilter, PRESETS } from '../utils/imageProcessing';
 import { createTrackedBlobUrl, isAllowedRasterImageFile } from '../utils/privacyUtils';
 import { NEWSPRINT_SPECKLES } from '../utils/newspaperArtwork';
@@ -970,9 +970,10 @@ export default function CanvasWorkspace({
           ref={containerRef}
           style={{
             transition: isDraggingNow ? 'none' : 'width 0.15s ease-out, height 0.15s ease-out',
+            borderRadius: `${getEffectiveSheetRadius(theme.sheetBorderRadius ?? 0, containerWidth, containerHeight).toFixed(2)}px`,
             ...getAspectRatioStyle()
           }}
-          className="relative m-auto ring-1 ring-studio-900/15 shadow-[0_0_0_1px_rgba(20,20,19,0.08),0_14px_34px_-4px_rgba(20,20,19,0.22),0_4px_12px_rgba(20,20,19,0.10)] rounded-xl overflow-hidden flex flex-col"
+          className="relative m-auto ring-1 ring-studio-900/15 shadow-[0_0_0_1px_rgba(20,20,19,0.08),0_14px_34px_-4px_rgba(20,20,19,0.22),0_4px_12px_rgba(20,20,19,0.10)] overflow-hidden flex flex-col"
         >
         {/* Composition Background */}
         <div 

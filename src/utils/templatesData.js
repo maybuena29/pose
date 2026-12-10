@@ -867,3 +867,17 @@ export const WANTED_GRUNGE_SPECKS = (() => {
   });
   return specks;
 })();
+
+// Maximum practical outer sheet corner radius (at 360px reference width) so strips & cards never become circular
+export const MAX_SHEET_BORDER_RADIUS = 18;
+
+/**
+ * Scales and safely clamps outer layout corner radius against the composition's shortest edge.
+ */
+export function getEffectiveSheetRadius(rawRadius, width, height) {
+  const numeric = Math.max(0, Math.min(MAX_SHEET_BORDER_RADIUS, Number(rawRadius) || 0));
+  if (numeric === 0 || !width || !height) return 0;
+  const scaled = (numeric / 360) * width;
+  const maxSafeByShape = Math.min(width, height) * 0.1;
+  return Math.min(scaled, maxSafeByShape);
+}

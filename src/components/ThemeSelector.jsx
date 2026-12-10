@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { LAYOUTS, THEMES, THEME_COLLECTIONS } from '../utils/templatesData';
+import { LAYOUTS, THEMES, THEME_COLLECTIONS, MAX_SHEET_BORDER_RADIUS } from '../utils/templatesData';
 import { Check, Search } from 'lucide-react';
 import TemplateMiniPreview from './TemplateMiniPreview';
 import {
@@ -37,6 +37,13 @@ export default function ThemeSelector({
   ];
 
   const currentRadius = customTheme.borderRadius !== undefined ? customTheme.borderRadius : 6;
+  const currentSheetRadius = Math.max(
+    0,
+    Math.min(
+      MAX_SHEET_BORDER_RADIUS,
+      customTheme.sheetBorderRadius !== undefined ? Number(customTheme.sheetBorderRadius) : 0
+    )
+  );
 
   const collectionThemes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -229,9 +236,53 @@ export default function ThemeSelector({
       ) : activeTab === 'borders' ? (
         /* Dedicated Frame Borders & Corner Roundness Controls */
         <div className="space-y-4 bg-studio-50/70 p-3.5 rounded-2xl border border-studio-200">
+          {/* Outer Layout Sheet Corner Radius */}
+          <div className="space-y-2 pb-3 border-b border-studio-200/70">
+            <div className="flex items-center justify-between text-xs text-studio-800 font-medium">
+              <span>Main Layout Corner Radius</span>
+              <span className="font-mono text-studio-900 font-bold">{currentSheetRadius}px</span>
+            </div>
+            <div className="grid grid-cols-2 xs:grid-cols-4 gap-1.5">
+              {[
+                { label: 'Sharp (0)', value: 0, desc: 'Print Edge' },
+                { label: 'Subtle (6)', value: 6, desc: 'Crisp Trim' },
+                { label: 'Card (12)', value: 12, desc: 'Soft Card' },
+                { label: 'Round (18)', value: 18, desc: 'Max Curve' },
+              ].map((r) => (
+                <button
+                  key={r.label}
+                  type="button"
+                  onClick={() => onChangeCustomTheme('sheetBorderRadius', r.value)}
+                  className={`py-2 px-1 rounded-xl border text-center transition-all touch-manipulation ${
+                    currentSheetRadius === r.value
+                      ? 'bg-studio-900 text-white border-studio-900 font-bold shadow-xs'
+                      : 'bg-white text-studio-700 border-studio-200 hover:border-studio-400'
+                  }`}
+                >
+                  <span className="block text-[11px] font-mono leading-tight">{r.label}</span>
+                  <span className="block text-[8px] opacity-70 mt-0.5">{r.desc}</span>
+                </button>
+              ))}
+            </div>
+            <div className="space-y-1 pt-1">
+              <div className="flex items-center justify-between text-xs text-studio-600">
+                <span className="text-[11px] font-mono">Outer Sheet Curve (0–{MAX_SHEET_BORDER_RADIUS}px):</span>
+                <span className="text-[11px] font-mono font-bold">{currentSheetRadius}px</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max={MAX_SHEET_BORDER_RADIUS}
+                value={currentSheetRadius}
+                onChange={(e) => onChangeCustomTheme('sheetBorderRadius', Number(e.target.value))}
+                className="w-full accent-studio-900 cursor-pointer h-1.5 bg-studio-200 rounded-lg appearance-none touch-manipulation"
+              />
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs text-studio-800 font-medium">
-              <span>Corner Style (Radius)</span>
+              <span>Photo Frame Corner Radius</span>
               <span className="font-mono text-studio-900 font-bold">{currentRadius}px</span>
             </div>
             <div className="grid grid-cols-2 xs:grid-cols-4 gap-1.5">
