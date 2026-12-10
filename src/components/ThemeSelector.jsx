@@ -123,14 +123,14 @@ export default function ThemeSelector({
 
           {/* Filter Row: Collection + Photo Count dropdowns */}
           <div className="grid grid-cols-2 gap-2">
-            <label className="block text-left">
+            <label className="block text-left min-w-0">
               <span className="block text-[9px] font-mono uppercase tracking-wider text-studio-400 mb-1">
                 Collection
               </span>
               <select
                 value={selectedCollection}
                 onChange={(e) => setSelectedCollection(e.target.value)}
-                className="w-full px-2.5 py-1.5 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium focus:outline-none focus:border-studio-900"
+                className="w-full min-w-0 truncate px-2.5 py-2 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium touch-manipulation focus:outline-none focus:border-studio-900"
               >
                 {THEME_COLLECTIONS.map((col) => (
                   <option key={col.id} value={col.id}>
@@ -140,7 +140,7 @@ export default function ThemeSelector({
               </select>
             </label>
 
-            <label className="block text-left">
+            <label className="block text-left min-w-0">
               <span className="block text-[9px] font-mono uppercase tracking-wider text-studio-400 mb-1">
                 Photo Count
               </span>
@@ -150,7 +150,7 @@ export default function ThemeSelector({
                   const v = e.target.value;
                   setSelectedShotCount(v === 'all' ? 'all' : Number(v));
                 }}
-                className="w-full px-2.5 py-1.5 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium focus:outline-none focus:border-studio-900"
+                className="w-full min-w-0 truncate px-2.5 py-2 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium touch-manipulation focus:outline-none focus:border-studio-900"
               >
                 <option value="all">All Photos</option>
                 {availableShotCounts.map((count) => (
@@ -234,7 +234,7 @@ export default function ThemeSelector({
               <span>Corner Style (Radius)</span>
               <span className="font-mono text-studio-900 font-bold">{currentRadius}px</span>
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 xs:grid-cols-4 gap-1.5">
               {[
                 { label: 'Sharp (0)', value: 0, desc: 'Classic Square' },
                 { label: 'Subtle (4)', value: 4, desc: 'Minimal' },
@@ -275,7 +275,7 @@ export default function ThemeSelector({
 
           <div className="space-y-1.5 pt-1 border-t border-studio-200/60">
             <label className="text-xs font-medium text-studio-700">Border Line Width</label>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 xs:grid-cols-4 gap-1.5">
               {[
                 { label: 'None', width: 0 },
                 { label: 'Thin (1px)', width: 1 },

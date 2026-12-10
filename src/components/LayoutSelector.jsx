@@ -47,14 +47,14 @@ export default function LayoutSelector({ currentLayoutId = 'strip_4', onSelectLa
     <div className="space-y-3">
       {/* Compact Filter Controls (clearly styled as filters, not tab rows) */}
       <div className="grid grid-cols-2 gap-2">
-        <label className="block text-left">
+        <label className="block text-left min-w-0">
           <span className="block text-[9px] font-mono uppercase tracking-wider text-studio-400 mb-1">
             Style Filter
           </span>
           <select
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full px-2.5 py-1.5 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium focus:outline-none focus:border-studio-900"
+            className="w-full min-w-0 truncate px-2.5 py-2 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium touch-manipulation focus:outline-none focus:border-studio-900"
           >
             {categories.map((cat) => (
               <option key={cat.id} value={cat.id}>
@@ -64,7 +64,7 @@ export default function LayoutSelector({ currentLayoutId = 'strip_4', onSelectLa
           </select>
         </label>
 
-        <label className="block text-left">
+        <label className="block text-left min-w-0">
           <span className="block text-[9px] font-mono uppercase tracking-wider text-studio-400 mb-1">
             Photo Count
           </span>
@@ -74,7 +74,7 @@ export default function LayoutSelector({ currentLayoutId = 'strip_4', onSelectLa
               const v = e.target.value;
               setSelectedShotCount(v === 'all' ? 'all' : Number(v));
             }}
-            className="w-full px-2.5 py-1.5 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium focus:outline-none focus:border-studio-900"
+            className="w-full min-w-0 truncate px-2.5 py-2 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium touch-manipulation focus:outline-none focus:border-studio-900"
           >
             <option value="all">All Photos</option>
             {availableShotCounts.map((count) => (

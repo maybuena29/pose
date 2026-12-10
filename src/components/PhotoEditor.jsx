@@ -815,26 +815,26 @@ export default function PhotoEditor({
     <div className="relative h-[100dvh] max-h-[100dvh] flex flex-col justify-between overflow-hidden bg-studio-50 select-none">
       
       {/* Top Header / Action Bar */}
-      <div className="flex items-center justify-between px-3 sm:px-4 py-2 bg-white/85 backdrop-blur-md border-b border-studio-200/80 z-20 pt-[max(0.5rem,env(safe-area-inset-top))]">
-        <div className="flex items-center gap-2 sm:gap-2.5">
+      <div className="flex items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-4 py-2 bg-white/85 backdrop-blur-md border-b border-studio-200/80 z-20 pt-[max(0.5rem,env(safe-area-inset-top))] min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-shrink-0">
           <button
             onClick={onNavigateHome}
-            className="flex items-center px-3 py-1.5 rounded-full bg-studio-100 hover:bg-studio-200 border border-studio-200/80 text-studio-800 text-xs font-medium transition-all active:scale-95"
+            className="flex items-center flex-shrink-0 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-studio-100 hover:bg-studio-200 border border-studio-200/80 text-studio-800 text-[11px] sm:text-xs font-medium transition-all active:scale-95 touch-manipulation"
             title="Back to Home & Templates"
           >
             <span>Home</span>
           </button>
-          <h2 className="font-serif font-bold text-base sm:text-lg text-studio-900 leading-none tracking-tight">
+          <h2 className="font-serif font-bold text-sm sm:text-lg text-studio-900 leading-none tracking-tight flex-shrink-0">
             POSE.
           </h2>
         </div>
 
         {/* Action Controls: Undo/Redo & Export */}
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0">
           <button
             onClick={handleUndo}
             disabled={historyIndex <= 0}
-            className={`p-2 rounded-xl transition-all flex items-center justify-center ${
+            className={`p-1.5 sm:p-2 rounded-xl transition-all flex items-center justify-center flex-shrink-0 touch-manipulation ${
               historyIndex > 0
                 ? 'bg-studio-100 hover:bg-studio-200 text-studio-900 active:scale-90 shadow-2xs font-bold cursor-pointer'
                 : 'text-studio-300 opacity-40 cursor-not-allowed'
@@ -846,7 +846,7 @@ export default function PhotoEditor({
           <button
             onClick={handleRedo}
             disabled={historyIndex >= history.length - 1}
-            className={`p-2 rounded-xl transition-all flex items-center justify-center ${
+            className={`p-1.5 sm:p-2 rounded-xl transition-all flex items-center justify-center flex-shrink-0 touch-manipulation ${
               historyIndex < history.length - 1
                 ? 'bg-studio-100 hover:bg-studio-200 text-studio-900 active:scale-90 shadow-2xs font-bold cursor-pointer'
                 : 'text-studio-300 opacity-40 cursor-not-allowed'
@@ -859,7 +859,7 @@ export default function PhotoEditor({
           {selectedSlotIndex !== null && currentPhoto?.url && (
             <button
               onClick={() => handleRemovePhotoFromSlot(selectedSlotIndex)}
-              className="flex items-center px-2.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-medium transition-all active:scale-95"
+              className="hidden sm:flex items-center flex-shrink-0 px-2.5 py-1.5 rounded-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200/80 text-xs font-medium transition-all active:scale-95"
               title="Remove Image from current slot"
             >
               <span>Remove</span>
@@ -868,14 +868,14 @@ export default function PhotoEditor({
 
           <button
             onClick={() => setIsCameraOpen(true)}
-            className="flex items-center px-3 py-1.5 rounded-full bg-studio-100 hover:bg-studio-200 text-studio-800 text-xs font-medium transition-all"
+            className="flex items-center flex-shrink-0 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full bg-studio-100 hover:bg-studio-200 text-studio-800 text-[11px] sm:text-xs font-medium transition-all touch-manipulation"
           >
             <span>Camera</span>
           </button>
 
           <button
             onClick={() => setIsExportOpen(true)}
-            className="flex items-center px-3 sm:px-4 py-1.5 rounded-full bg-studio-900 hover:bg-studio-800 text-white text-xs font-semibold shadow-sm active:scale-95 transition-all"
+            className="flex items-center flex-shrink-0 px-2.5 sm:px-4 py-1 sm:py-1.5 rounded-full bg-studio-900 hover:bg-studio-800 text-white text-[11px] sm:text-xs font-semibold shadow-sm active:scale-95 transition-all touch-manipulation"
           >
             <span>Export</span>
           </button>
@@ -1025,7 +1025,11 @@ export default function PhotoEditor({
               setSelectedSlotIndex(null);
             }
           }}
-          className="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-studio-50/50 relative overflow-hidden min-h-0"
+          style={{
+            backgroundImage: 'radial-gradient(rgba(20, 20, 19, 0.08) 1px, transparent 1px)',
+            backgroundSize: '18px 18px',
+          }}
+          className="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-[#E8E4DC] relative overflow-hidden min-h-0"
         >
           {/* Pop-out Edge Reopen Handles when Sidebars are Hidden */}
           {!isLeftPanelOpen && (
@@ -1048,11 +1052,11 @@ export default function PhotoEditor({
           )}
           
           {/* Layout Name Subtitle (Left) + Active Slot Selector & Mode Toggle */}
-          <div className="w-full max-w-3xl flex flex-wrap items-center justify-between gap-1.5 mb-1.5 z-10 px-1">
-            <p className="text-[11px] font-mono text-studio-500 truncate text-left">
+          <div className="w-full max-w-3xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-1.5 z-10 px-1">
+            <p className="text-[11px] font-mono text-studio-700 font-medium truncate text-left">
               {activeLayout.name}
             </p>
-            <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto max-w-full">
+            <div className="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-1.5 max-w-full">
               <div className="flex items-center gap-1 bg-white/85 backdrop-blur-md p-1 rounded-full border border-studio-200 shadow-2xs overflow-x-auto no-scrollbar max-w-full">
                 <span className="text-[10px] font-mono font-medium text-studio-400 px-1.5 uppercase">
                   Slot:
@@ -1324,7 +1328,7 @@ export default function PhotoEditor({
       {/* MOBILE-FIRST Compact Expandable Tool Drawer (leaves clear space above to view the composition) */}
       {isMobileSheetOpen && (
         <div className="md:hidden sticky bottom-0 left-0 right-0 z-30 studio-toolbar">
-          <div className="bg-white border-t border-studio-200 rounded-t-3xl shadow-2xl max-h-[45dvh] flex flex-col overflow-hidden animate-slide-up">
+          <div className="bg-white border-t border-studio-200 rounded-t-3xl shadow-2xl max-h-[42dvh] sm:max-h-[45dvh] flex flex-col overflow-hidden animate-slide-up">
             <div className="flex items-center justify-between px-4 py-2 border-b border-studio-100 flex-shrink-0 bg-white">
               <span className="font-serif font-bold text-xs uppercase tracking-wider text-studio-800">
                 {activeTool.toUpperCase()}

@@ -252,7 +252,7 @@ export default function Templates({ onSelectTemplateWithTheme }) {
           {/* Photo Count Filter Control */}
           <div className="flex items-center gap-2 self-start sm:self-auto">
             {availableShotCounts.length > 1 && (
-              <label className="flex items-center gap-1.5 text-xs text-studio-600 bg-white border border-studio-200 rounded-xl px-2.5 py-1">
+              <label className="flex items-center gap-1.5 text-xs text-studio-600 bg-white border border-studio-200 rounded-xl px-2.5 py-1.5 touch-manipulation">
                 <span className="text-[10px] font-mono uppercase tracking-wider text-studio-400">
                   Photos:
                 </span>
@@ -262,7 +262,7 @@ export default function Templates({ onSelectTemplateWithTheme }) {
                     const v = e.target.value;
                     setSelectedShotCount(v === 'all' ? 'all' : Number(v));
                   }}
-                  className="bg-transparent text-xs font-medium text-studio-900 focus:outline-none cursor-pointer"
+                  className="bg-transparent text-xs font-medium text-studio-900 focus:outline-none cursor-pointer touch-manipulation"
                 >
                   <option value="all">All</option>
                   {availableShotCounts.map((count) => (
@@ -309,7 +309,7 @@ export default function Templates({ onSelectTemplateWithTheme }) {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
               {visibleThemes.map((theme) => {
                 const layout = layoutMap.get(theme.recommendedLayout) || LAYOUTS[0];
                 const isFav = favorites.includes(theme.id);
@@ -319,7 +319,7 @@ export default function Templates({ onSelectTemplateWithTheme }) {
                     key={theme.id}
                     onClick={() => handleApplyTheme(layout.id, theme.id)}
                     style={{ contentVisibility: 'auto', containIntrinsicSize: '200px 320px' }}
-                    className="bg-white rounded-3xl p-3.5 sm:p-4 border border-studio-200 hover:border-studio-900 cursor-pointer transition-colors flex flex-col justify-between group text-left relative"
+                    className="bg-white rounded-2xl sm:rounded-3xl p-2.5 sm:p-4 border border-studio-200 hover:border-studio-900 cursor-pointer transition-colors flex flex-col justify-between group text-left relative touch-manipulation"
                   >
                     {/* Favorite & New Badges */}
                     <div className="flex items-center justify-between mb-2">

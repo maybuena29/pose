@@ -972,7 +972,7 @@ export default function CanvasWorkspace({
             transition: isDraggingNow ? 'none' : 'width 0.15s ease-out, height 0.15s ease-out',
             ...getAspectRatioStyle()
           }}
-          className="relative m-auto shadow-korean-booth rounded-xl overflow-hidden flex flex-col"
+          className="relative m-auto ring-1 ring-studio-900/15 shadow-[0_0_0_1px_rgba(20,20,19,0.08),0_14px_34px_-4px_rgba(20,20,19,0.22),0_4px_12px_rgba(20,20,19,0.10)] rounded-xl overflow-hidden flex flex-col"
         >
         {/* Composition Background */}
         <div 
