@@ -604,7 +604,7 @@ export const ALL_STICKERS = [
         <circle cx="55" cy="55" r="46" fill="none" stroke="#2D2A26" stroke-width="2.5" opacity="0.82"/>
         <circle cx="55" cy="55" r="34" fill="none" stroke="#2D2A26" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.8"/>
         <text x="55" y="34" text-anchor="middle" font-family="monospace" font-size="9" font-weight="bold" fill="#2D2A26">MANILA POST</text>
-        <text x="55" y="59" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#2D2A26">DEC 2026</text>
+        <text x="55" y="59" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#2D2A26">${['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][new Date().getMonth()]} ${new Date().getFullYear()}</text>
         <text x="55" y="82" text-anchor="middle" font-family="monospace" font-size="8" font-weight="bold" fill="#2D2A26">PAR AVION</text>
       </svg>
     `),

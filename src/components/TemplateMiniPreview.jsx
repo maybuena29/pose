@@ -354,14 +354,14 @@ function TemplateMiniPreview({ layout, theme }) {
                   </div>
                   <div style={{ borderColor: inkColor, fontSize: '2.1cqw' }} className="border-y flex justify-between font-serif font-bold uppercase py-[0.8%]">
                     <span className="truncate">{tplMeta.subheadline || 'POSE. STUDIO'}</span>
-                    <span>2026</span>
+                    <span>{new Date().getFullYear()}</span>
                   </div>
                 </div>
               ) : (
                 <div style={{ height: '23.4%' }} className="absolute inset-x-0 top-0 px-[6%] pt-[2.6%] flex flex-col justify-between">
                   <div style={{ borderColor: inkColor, fontSize: '2cqw' }} className="border-y flex justify-between font-serif font-bold uppercase py-[0.8%]">
                     <span className="truncate">{tplMeta.subheadline || 'MANILA CHRONICLE'}</span>
-                    <span>2026</span>
+                    <span>{new Date().getFullYear()}</span>
                   </div>
                   <div style={{ fontSize: '8.8cqw' }} className="font-blackletter text-center leading-none truncate">
                     {tplMeta.masthead || 'The Manila Chronicle'}

@@ -1,5 +1,6 @@
 import React from 'react';
 import { Type, Calendar, AlignLeft, AlignCenter, AlignRight, Barcode, Sparkles, Award } from 'lucide-react';
+import { getLocalDateParts } from '../utils/templatesData';
 
 export default function TextEditor({
   caption,
@@ -189,11 +190,11 @@ export default function TextEditor({
         </div>
 
         {showDate && (
-          <input
-            type="text"
-            value={dateText}
-            onChange={(e) => onChangeDateText(e.target.value)}
-            placeholder="e.g. 2026.11.23 or '98 10 24"
+            <input
+              type="text"
+              value={dateText}
+              onChange={(e) => onChangeDateText(e.target.value)}
+              placeholder={`e.g. ${getLocalDateParts().dotted} or '98 10 24`}
             className="w-full px-3 py-1.5 rounded-lg border border-studio-200 bg-white text-xs font-mono text-studio-800 focus:outline-none focus:border-studio-900"
           />
         )}

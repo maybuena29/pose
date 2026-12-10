@@ -5,7 +5,7 @@
 
 import { jsPDF } from 'jspdf';
 import { renderProcessedImageToCanvas } from './imageProcessing';
-import { LAYOUTS, THEMES, PRINT_SIZES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS, getEffectiveSheetRadius } from './templatesData';
+import { LAYOUTS, THEMES, PRINT_SIZES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS, getEffectiveSheetRadius, getLocalDateParts } from './templatesData';
 import { createTrackedBlobUrl } from './privacyUtils';
 import {
   NEWSPRINT_SPECKLES,
@@ -1606,7 +1606,7 @@ export async function renderCompositionToCanvas({
     drawOverlappingFrameDesign(ctx, theme.overlayType, effectiveSlots, compX, compY, compW, compH);
   }
 
-  const userDate = dateText || (showDate ? new Date().toISOString().slice(0, 10).replace(/-/g, '.') : '');
+  const userDate = dateText || (showDate ? getLocalDateParts().dotted : '');
 
   // Draw Specialized Template Variant Chrome (Newspaper, Wanted, Receipt, Postcard, Editorial, Digicam, Ticket)
   if (theme.templateVariant) {
@@ -1804,7 +1804,7 @@ export async function downloadCompositionImage(options, format = 'png') {
   const url = createTrackedBlobUrl(blob);
   const a = document.createElement('a');
   a.href = url;
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = getLocalDateParts().isoLocal;
   a.download = `POSE_${options.layoutId || 'strip'}_${dateStr}.${format}`;
   document.body.appendChild(a);
   a.click();
@@ -1836,6 +1836,6 @@ export async function exportToPdf(options) {
   // Zero-margin print layout matching exact print dimensions
   pdf.addImage(imgData, 'JPEG', 0, 0, chosenPrintSize.widthInches, chosenPrintSize.heightInches);
 
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = getLocalDateParts().isoLocal;
   pdf.save(`POSE_${options.layoutId || 'strip'}_${dateStr}.pdf`);
 }

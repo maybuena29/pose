@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Camera, UploadCloud, Sparkles, ShieldCheck, Printer, Heart, ArrowRight, Smartphone, Film, LayoutTemplate } from 'lucide-react';
-import { LAYOUTS, THEMES } from '../utils/templatesData';
+import { LAYOUTS, THEMES, getLocalDateParts } from '../utils/templatesData';
 import { PRESETS, renderFilterThumbnail } from '../utils/imageProcessing';
 import { generateSamplePhotos } from '../utils/samplePhotos';
 import { PRIVACY_STATEMENT } from '../utils/privacyUtils';
@@ -130,7 +130,7 @@ export default function Home({ onStartWithCamera, onStartWithUpload, onSelectTem
                 POSE.
               </p>
               <p className="font-mono text-[9px] text-studio-400 mt-0.5">
-                {new Date().getFullYear()}.11.23 • 4-CUT STUDIO
+                {getLocalDateParts().dotted} • 4-CUT STUDIO
               </p>
             </div>
           </div>
