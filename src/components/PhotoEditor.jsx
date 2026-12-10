@@ -908,8 +908,8 @@ export default function PhotoEditor({
         </div>
       </div>
 
-      {/* MOBILE-FIRST Top Tool Tabs (Positioned below header so bottom-right badges never overlap tools) */}
-      <div className="md:hidden bg-white/95 backdrop-blur-lg border-b border-studio-200/80 px-2 py-1.5 flex items-center gap-1 overflow-x-auto no-scrollbar z-20 flex-shrink-0">
+      {/* MOBILE-FIRST Top Main Navigation (Underline tabs clearly distinct from sub-nav & filters) */}
+      <nav className="md:hidden bg-white border-b border-studio-200 px-2 flex items-center gap-1 overflow-x-auto no-scrollbar z-20 flex-shrink-0">
         {mobileTools.map((tool) => {
           const isActive = isMobileSheetOpen && activeTool === tool.id;
 
@@ -924,17 +924,17 @@ export default function PhotoEditor({
                   setIsMobileSheetOpen(true);
                 }
               }}
-              className={`flex items-center justify-center flex-shrink-0 py-1.5 px-3 rounded-full transition-all touch-manipulation ${
+              className={`flex items-center justify-center flex-shrink-0 py-2.5 px-3 border-b-2 transition-colors touch-manipulation ${
                 isActive
-                  ? 'bg-studio-900 text-white font-semibold shadow-xs'
-                  : 'bg-studio-100/80 text-studio-700 hover:bg-studio-200/70'
+                  ? 'border-studio-900 text-studio-900 font-semibold'
+                  : 'border-transparent text-studio-500 hover:text-studio-800'
               }`}
             >
-              <span className="text-[11px] whitespace-nowrap">{tool.label}</span>
+              <span className="text-xs whitespace-nowrap">{tool.label}</span>
             </button>
           );
         })}
-      </div>
+      </nav>
 
       {/* Main Studio Body: Responsive Desktop vs Mobile Split */}
       <div className="flex-1 flex flex-col md:flex-row overflow-hidden relative">
@@ -943,33 +943,39 @@ export default function PhotoEditor({
         {isLeftPanelOpen && (
           <div className="hidden md:flex relative flex-shrink-0 min-h-0">
             <aside className="flex flex-col w-80 lg:w-[340px] min-h-0 bg-white/75 border-r border-studio-200/80 p-3.5 overflow-y-auto overscroll-contain thin-scrollbar space-y-3 studio-sidebar">
-              {/* Sub-tabs for Left Sidebar */}
-              <div className="flex p-1 bg-studio-100 rounded-xl text-xs font-medium">
+              {/* Main Navigation for Left Panel */}
+              <nav className="flex border-b border-studio-200 text-xs font-medium -mx-1 px-1">
                 <button
                   onClick={() => setDesktopLeftTab('layouts')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    desktopLeftTab === 'layouts' ? 'bg-white text-studio-900 shadow-xs' : 'text-studio-500'
+                  className={`flex-1 pb-2 border-b-2 -mb-px transition-colors ${
+                    desktopLeftTab === 'layouts'
+                      ? 'border-studio-900 text-studio-900 font-semibold'
+                      : 'border-transparent text-studio-500 hover:text-studio-800'
                   }`}
                 >
                   Layouts
                 </button>
                 <button
                   onClick={() => setDesktopLeftTab('backgrounds')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    desktopLeftTab === 'backgrounds' ? 'bg-white text-studio-900 shadow-xs' : 'text-studio-500'
+                  className={`flex-1 pb-2 border-b-2 -mb-px transition-colors ${
+                    desktopLeftTab === 'backgrounds'
+                      ? 'border-studio-900 text-studio-900 font-semibold'
+                      : 'border-transparent text-studio-500 hover:text-studio-800'
                   }`}
                 >
                   Background
                 </button>
                 <button
                   onClick={() => setDesktopLeftTab('themes')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    desktopLeftTab === 'themes' ? 'bg-white text-studio-900 shadow-xs' : 'text-studio-500'
+                  className={`flex-1 pb-2 border-b-2 -mb-px transition-colors ${
+                    desktopLeftTab === 'themes'
+                      ? 'border-studio-900 text-studio-900 font-semibold'
+                      : 'border-transparent text-studio-500 hover:text-studio-800'
                   }`}
                 >
                   Themes
                 </button>
-              </div>
+              </nav>
 
               {desktopLeftTab === 'layouts' && (
                 <div className="flex-1 flex flex-col min-h-0">
@@ -1176,49 +1182,59 @@ export default function PhotoEditor({
             </button>
 
             <aside className="flex flex-col w-80 lg:w-[380px] min-h-0 bg-white/75 border-l border-studio-200/80 p-3.5 overflow-y-auto overscroll-contain thin-scrollbar space-y-3 studio-sidebar">
-              {/* Tool switch tabs */}
-              <div className="flex p-1 bg-studio-100 rounded-xl text-[11px] font-medium">
+              {/* Main Navigation for Right Panel */}
+              <nav className="flex border-b border-studio-200 text-xs font-medium -mx-1 px-1">
                 <button
                   onClick={() => setActiveTool('filters')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    activeTool === 'filters' ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500'
+                  className={`flex-1 pb-2 border-b-2 -mb-px transition-colors ${
+                    activeTool === 'filters'
+                      ? 'border-studio-900 text-studio-900 font-semibold'
+                      : 'border-transparent text-studio-500 hover:text-studio-800'
                   }`}
                 >
                   Filters
                 </button>
                 <button
                   onClick={() => setActiveTool('adjust')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    activeTool === 'adjust' ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500'
+                  className={`flex-1 pb-2 border-b-2 -mb-px transition-colors ${
+                    activeTool === 'adjust'
+                      ? 'border-studio-900 text-studio-900 font-semibold'
+                      : 'border-transparent text-studio-500 hover:text-studio-800'
                   }`}
                 >
                   Adjust
                 </button>
                 <button
                   onClick={() => setActiveTool('text')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    activeTool === 'text' ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500'
+                  className={`flex-1 pb-2 border-b-2 -mb-px transition-colors ${
+                    activeTool === 'text'
+                      ? 'border-studio-900 text-studio-900 font-semibold'
+                      : 'border-transparent text-studio-500 hover:text-studio-800'
                   }`}
                 >
                   Text
                 </button>
                 <button
                   onClick={() => setActiveTool('stickers')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    activeTool === 'stickers' ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500'
+                  className={`flex-1 pb-2 border-b-2 -mb-px transition-colors ${
+                    activeTool === 'stickers'
+                      ? 'border-studio-900 text-studio-900 font-semibold'
+                      : 'border-transparent text-studio-500 hover:text-studio-800'
                   }`}
                 >
                   Stickers
                 </button>
                 <button
                   onClick={() => setActiveTool('upload')}
-                  className={`flex-1 py-1.5 rounded-lg transition-all ${
-                    activeTool === 'upload' ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500'
+                  className={`flex-1 pb-2 border-b-2 -mb-px transition-colors ${
+                    activeTool === 'upload'
+                      ? 'border-studio-900 text-studio-900 font-semibold'
+                      : 'border-transparent text-studio-500 hover:text-studio-800'
                   }`}
                 >
                   Photos
                 </button>
-              </div>
+              </nav>
 
               {/* Tool Content Panels */}
               {activeTool === 'filters' && (
@@ -1308,7 +1324,7 @@ export default function PhotoEditor({
       {/* MOBILE-FIRST Compact Expandable Tool Drawer (leaves clear space above to view the composition) */}
       {isMobileSheetOpen && (
         <div className="md:hidden sticky bottom-0 left-0 right-0 z-30 studio-toolbar">
-          <div className="bg-white/95 backdrop-blur-xl border-t border-studio-200 rounded-t-3xl shadow-2xl max-h-[34dvh] flex flex-col overflow-hidden animate-slide-up">
+          <div className="bg-white border-t border-studio-200 rounded-t-3xl shadow-2xl max-h-[45dvh] flex flex-col overflow-hidden animate-slide-up">
             <div className="flex items-center justify-between px-4 py-2 border-b border-studio-100 flex-shrink-0 bg-white">
               <span className="font-serif font-bold text-xs uppercase tracking-wider text-studio-800">
                 {activeTool.toUpperCase()}
@@ -1321,7 +1337,7 @@ export default function PhotoEditor({
                 <ChevronDown className="w-3.5 h-3.5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-2.5 pb-4 no-scrollbar">
+            <div style={{ WebkitOverflowScrolling: 'touch' }} className="flex-1 overflow-y-auto overscroll-contain px-4 py-2.5 pb-4 no-scrollbar">
 
             {/* Mobile Tool Content */}
             {activeTool === 'layout' && (

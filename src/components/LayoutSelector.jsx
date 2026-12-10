@@ -1,10 +1,15 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { LAYOUTS } from '../utils/templatesData';
 import { Check } from 'lucide-react';
-import ScrollableTabs from './ScrollableTabs';
+import { formatShotCountLabel, getAvailableShotCounts } from './ProgressiveLoader';
 
 export default function LayoutSelector({ currentLayoutId = 'strip_4', onSelectLayout }) {
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedShotCount, setSelectedShotCount] = useState('all');
+
+  useEffect(() => {
+    setSelectedShotCount('all');
+  }, [selectedCategory]);
 
   const categories = [
     { id: 'all', label: 'All Layouts' },
@@ -19,35 +24,87 @@ export default function LayoutSelector({ currentLayoutId = 'strip_4', onSelectLa
     { id: 'duo', label: 'Duos' },
   ];
 
-  const filteredLayouts = selectedCategory === 'all'
-    ? LAYOUTS
-    : LAYOUTS.filter((l) => l.category === selectedCategory);
+  const categoryLayouts = useMemo(() => (
+    selectedCategory === 'all'
+      ? LAYOUTS
+      : LAYOUTS.filter((l) => l.category === selectedCategory)
+  ), [selectedCategory]);
+
+  const availableShotCounts = useMemo(
+    () => getAvailableShotCounts(categoryLayouts, (l) => l.slotsCount),
+    [categoryLayouts]
+  );
+
+  const filteredLayouts = useMemo(() => (
+    selectedShotCount === 'all'
+      ? categoryLayouts
+      : categoryLayouts.filter((l) => l.slotsCount === selectedShotCount)
+  ), [categoryLayouts, selectedShotCount]);
+
+  const isFiltered = selectedCategory !== 'all' || selectedShotCount !== 'all';
 
   return (
     <div className="space-y-3">
-      {/* Category Pills with smooth horizontal scrolling & arrow buttons */}
-      <ScrollableTabs>
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => setSelectedCategory(cat.id)}
-            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all select-none active:scale-95 ${
-              selectedCategory === cat.id
-                ? 'bg-studio-900 text-white shadow-xs font-semibold'
-                : 'bg-studio-100 text-studio-600 hover:bg-studio-200'
-            }`}
+      {/* Compact Filter Controls (clearly styled as filters, not tab rows) */}
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block text-left">
+          <span className="block text-[9px] font-mono uppercase tracking-wider text-studio-400 mb-1">
+            Style Filter
+          </span>
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="w-full px-2.5 py-1.5 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium focus:outline-none focus:border-studio-900"
           >
-            {cat.label}
-          </button>
-        ))}
-      </ScrollableTabs>
+            {categories.map((cat) => (
+              <option key={cat.id} value={cat.id}>
+                {cat.label}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="block text-left">
+          <span className="block text-[9px] font-mono uppercase tracking-wider text-studio-400 mb-1">
+            Photo Count
+          </span>
+          <select
+            value={selectedShotCount === 'all' ? 'all' : String(selectedShotCount)}
+            onChange={(e) => {
+              const v = e.target.value;
+              setSelectedShotCount(v === 'all' ? 'all' : Number(v));
+            }}
+            className="w-full px-2.5 py-1.5 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium focus:outline-none focus:border-studio-900"
+          >
+            <option value="all">All Photos</option>
+            {availableShotCounts.map((count) => (
+              <option key={count} value={String(count)}>
+                {formatShotCountLabel(count)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
       <div className="flex items-center justify-between text-xs text-studio-500 font-mono">
         <span>{filteredLayouts.length} Compositions</span>
-        <span className="text-[10px] text-studio-400">Tap to apply</span>
+        {isFiltered ? (
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedCategory('all');
+              setSelectedShotCount('all');
+            }}
+            className="text-[10px] text-studio-700 underline hover:text-studio-900"
+          >
+            Reset filters
+          </button>
+        ) : (
+          <span className="text-[10px] text-studio-400">Tap to apply</span>
+        )}
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-2.5 max-h-60 md:max-h-none overflow-y-auto md:overflow-visible thin-scrollbar pr-1 pb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-2.5 pb-4">
         {filteredLayouts.map((layout) => {
           const isSelected = currentLayoutId === layout.id;
 
@@ -94,7 +151,7 @@ export default function LayoutSelector({ currentLayoutId = 'strip_4', onSelectLa
                   {layout.name}
                 </p>
                 <p className="text-[10px] text-studio-400 font-mono mt-0.5">
-                  {layout.slotsCount} {layout.slotsCount === 1 ? 'Shot' : 'Shots'}
+                  {formatShotCountLabel(layout.slotsCount)}
                 </p>
               </div>
             </div>

@@ -1,8 +1,14 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { LAYOUTS, THEMES, THEME_COLLECTIONS } from '../utils/templatesData';
-import { Sparkles, Search, Heart, LayoutTemplate, X, Star } from 'lucide-react';
+import { Search, Heart, X } from 'lucide-react';
 import ScrollableTabs from '../components/ScrollableTabs';
 import TemplateMiniPreview from '../components/TemplateMiniPreview';
+import {
+  formatShotCountLabel,
+  getAvailableShotCounts,
+  useProgressiveVisible,
+  ProgressiveGridSentinel,
+} from '../components/ProgressiveLoader';
 
 const FAVORITES_KEY = 'pose_favorite_themes_v1';
 const RECENT_KEY = 'pose_recent_themes_v1';
@@ -28,13 +34,21 @@ function writeStorageArray(key, arr) {
 export default function Templates({ onSelectTemplateWithTheme }) {
   const [selectedCollection, setSelectedCollection] = useState('all'); // 'all' | 'featured' | 'favorites' | 'recent' | 'seasonal' | 'celebration' | 'aesthetic' | 'essential' | 'layouts'
   const [selectedSubCollection, setSelectedSubCollection] = useState('all');
+  const [selectedShotCount, setSelectedShotCount] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [favorites, setFavorites] = useState(() => readStorageArray(FAVORITES_KEY));
   const [recentIds, setRecentIds] = useState(() => readStorageArray(RECENT_KEY));
 
   useEffect(() => {
     setSelectedSubCollection('all');
+    setSelectedShotCount('all');
   }, [selectedCollection]);
+
+  const layoutMap = useMemo(() => {
+    const map = new Map();
+    LAYOUTS.forEach((l) => map.set(l.id, l));
+    return map;
+  }, []);
 
   const toggleFavorite = (e, themeId) => {
     e.stopPropagation();
@@ -74,7 +88,7 @@ export default function Templates({ onSelectTemplateWithTheme }) {
     return ['all', ...Array.from(subs)];
   }, [selectedCollection, collectionIds]);
 
-  const filteredThemes = useMemo(() => {
+  const baseThemes = useMemo(() => {
     if (selectedCollection === 'layouts') return [];
     const q = searchQuery.trim().toLowerCase();
 
@@ -107,9 +121,9 @@ export default function Templates({ onSelectTemplateWithTheme }) {
       }
       return 0;
     });
-  }, [selectedCollection, selectedSubCollection, searchQuery, favorites, recentIds]);
+  }, [selectedCollection, selectedSubCollection, searchQuery, favorites, recentIds, collectionIds]);
 
-  const filteredLayouts = useMemo(() => {
+  const baseLayouts = useMemo(() => {
     if (selectedCollection !== 'layouts') return [];
     const q = searchQuery.trim().toLowerCase();
     return LAYOUTS.filter((l) => {
@@ -121,6 +135,34 @@ export default function Templates({ onSelectTemplateWithTheme }) {
       );
     });
   }, [selectedCollection, searchQuery]);
+
+  const availableShotCounts = useMemo(() => (
+    selectedCollection === 'layouts'
+      ? getAvailableShotCounts(baseLayouts, (l) => l.slotsCount)
+      : getAvailableShotCounts(baseThemes, (t) => (layoutMap.get(t.recommendedLayout) || LAYOUTS[0])?.slotsCount)
+  ), [selectedCollection, baseLayouts, baseThemes, layoutMap]);
+
+  const filteredThemes = useMemo(() => {
+    if (selectedShotCount === 'all') return baseThemes;
+    return baseThemes.filter((t) => {
+      const matched = layoutMap.get(t.recommendedLayout) || LAYOUTS[0];
+      return matched?.slotsCount === selectedShotCount;
+    });
+  }, [baseThemes, selectedShotCount, layoutMap]);
+
+  const filteredLayouts = useMemo(() => {
+    if (selectedShotCount === 'all') return baseLayouts;
+    return baseLayouts.filter((l) => l.slotsCount === selectedShotCount);
+  }, [baseLayouts, selectedShotCount]);
+
+  const activeTotalCount = selectedCollection === 'layouts' ? filteredLayouts.length : filteredThemes.length;
+  const { visibleCount, hasMore, sentinelRef, showMore } = useProgressiveVisible(
+    activeTotalCount,
+    `${selectedCollection}-${selectedSubCollection}-${selectedShotCount}-${searchQuery}`,
+    16
+  );
+  const visibleThemes = useMemo(() => filteredThemes.slice(0, visibleCount), [filteredThemes, visibleCount]);
+  const visibleLayouts = useMemo(() => filteredLayouts.slice(0, visibleCount), [filteredLayouts, visibleCount]);
 
   const primaryTabs = [
     { id: 'all', label: `All Themes (${THEMES.length})` },
@@ -165,16 +207,16 @@ export default function Templates({ onSelectTemplateWithTheme }) {
         </div>
       </div>
 
-      {/* Primary Collection Tabs */}
-      <ScrollableTabs>
+      {/* Primary Gallery Navigation (Clean underline navigation bar) */}
+      <ScrollableTabs className="border-b border-studio-200">
         {primaryTabs.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setSelectedCollection(tab.id)}
-            className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all select-none active:scale-95 ${
+            className={`flex-shrink-0 px-3 py-2.5 border-b-2 text-xs whitespace-nowrap transition-colors select-none ${
               selectedCollection === tab.id
-                ? 'bg-studio-900 text-white shadow-xs font-semibold'
-                : 'bg-white border border-studio-200 text-studio-600 hover:border-studio-400'
+                ? 'border-studio-900 text-studio-900 font-semibold'
+                : 'border-transparent text-studio-500 hover:text-studio-800'
             }`}
           >
             {tab.label}
@@ -182,23 +224,70 @@ export default function Templates({ onSelectTemplateWithTheme }) {
         ))}
       </ScrollableTabs>
 
-      {/* Sub-collection Chips (when Seasonal / Celebration / Aesthetic active) */}
-      {subCollections.length > 1 && (
-        <ScrollableTabs>
-          {subCollections.map((sub) => (
-            <button
-              key={sub}
-              onClick={() => setSelectedSubCollection(sub)}
-              className={`flex-shrink-0 px-3 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
-                selectedSubCollection === sub
-                  ? 'bg-studio-800 text-white'
-                  : 'bg-studio-100 text-studio-600 hover:bg-studio-200'
-              }`}
-            >
-              {sub === 'all' ? 'All Subcategories' : sub}
-            </button>
-          ))}
-        </ScrollableTabs>
+      {/* Secondary Sub-Navigation & Photo-Count Filter Bar */}
+      {(subCollections.length > 1 || availableShotCounts.length > 1 || activeTotalCount > 0) && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          {subCollections.length > 1 ? (
+            <div className="flex items-center gap-1 p-1 bg-studio-100 rounded-xl overflow-x-auto no-scrollbar max-w-full">
+              {subCollections.map((sub) => (
+                <button
+                  key={sub}
+                  onClick={() => setSelectedSubCollection(sub)}
+                  className={`flex-shrink-0 px-3 py-1 rounded-lg text-[11px] whitespace-nowrap transition-colors ${
+                    selectedSubCollection === sub
+                      ? 'bg-white text-studio-900 font-semibold shadow-xs'
+                      : 'text-studio-600 hover:text-studio-900'
+                  }`}
+                >
+                  {sub === 'all' ? 'All Subcategories' : sub}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs font-mono text-studio-500 text-left">
+              Showing {activeTotalCount} {selectedCollection === 'layouts' ? 'layouts' : 'themes'}
+            </p>
+          )}
+
+          {/* Photo Count Filter Control */}
+          <div className="flex items-center gap-2 self-start sm:self-auto">
+            {availableShotCounts.length > 1 && (
+              <label className="flex items-center gap-1.5 text-xs text-studio-600 bg-white border border-studio-200 rounded-xl px-2.5 py-1">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-studio-400">
+                  Photos:
+                </span>
+                <select
+                  value={selectedShotCount === 'all' ? 'all' : String(selectedShotCount)}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setSelectedShotCount(v === 'all' ? 'all' : Number(v));
+                  }}
+                  className="bg-transparent text-xs font-medium text-studio-900 focus:outline-none cursor-pointer"
+                >
+                  <option value="all">All</option>
+                  {availableShotCounts.map((count) => (
+                    <option key={count} value={String(count)}>
+                      {formatShotCountLabel(count)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {(selectedShotCount !== 'all' || selectedSubCollection !== 'all' || searchQuery) && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedShotCount('all');
+                  setSelectedSubCollection('all');
+                  setSearchQuery('');
+                }}
+                className="text-[11px] font-mono text-studio-600 underline hover:text-studio-900"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Themes Grid */}
@@ -221,15 +310,16 @@ export default function Templates({ onSelectTemplateWithTheme }) {
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-              {filteredThemes.map((theme) => {
-                const layout = LAYOUTS.find((l) => l.id === theme.recommendedLayout) || LAYOUTS[0];
+              {visibleThemes.map((theme) => {
+                const layout = layoutMap.get(theme.recommendedLayout) || LAYOUTS[0];
                 const isFav = favorites.includes(theme.id);
 
                 return (
                   <div
                     key={theme.id}
                     onClick={() => handleApplyTheme(layout.id, theme.id)}
-                    className="bg-white rounded-3xl p-3.5 sm:p-4 border border-studio-200 hover:border-studio-900 hover:shadow-xl active:scale-[0.99] cursor-pointer transition-all flex flex-col justify-between group text-left relative"
+                    style={{ contentVisibility: 'auto', containIntrinsicSize: '200px 320px' }}
+                    className="bg-white rounded-3xl p-3.5 sm:p-4 border border-studio-200 hover:border-studio-900 cursor-pointer transition-colors flex flex-col justify-between group text-left relative"
                   >
                     {/* Favorite & New Badges */}
                     <div className="flex items-center justify-between mb-2">
@@ -276,7 +366,7 @@ export default function Templates({ onSelectTemplateWithTheme }) {
                           {theme.name}
                         </h3>
                         <p className="text-[10px] text-studio-500 font-mono truncate">
-                          {layout.name}
+                          {formatShotCountLabel(layout.slotsCount)} · {layout.name}
                         </p>
                       </div>
 
@@ -293,6 +383,12 @@ export default function Templates({ onSelectTemplateWithTheme }) {
                   </div>
                 );
               })}
+              <ProgressiveGridSentinel
+                hasMore={hasMore}
+                sentinelRef={sentinelRef}
+                onShowMore={showMore}
+                remaining={filteredThemes.length - visibleThemes.length}
+              />
             </div>
           )}
         </>
@@ -301,13 +397,14 @@ export default function Templates({ onSelectTemplateWithTheme }) {
       {/* Layouts-Only Grid */}
       {selectedCollection === 'layouts' && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filteredLayouts.map((layout) => {
+          {visibleLayouts.map((layout) => {
             const matchingTheme = THEMES[0];
             return (
               <div
                 key={layout.id}
                 onClick={() => handleApplyTheme(layout.id, matchingTheme.id)}
-                className="bg-white rounded-3xl p-5 border border-studio-200 hover:border-studio-900 hover:shadow-xl active:scale-[0.99] cursor-pointer transition-all flex flex-col justify-between group text-left"
+                style={{ contentVisibility: 'auto', containIntrinsicSize: '260px 360px' }}
+                className="bg-white rounded-3xl p-5 border border-studio-200 hover:border-studio-900 cursor-pointer transition-colors flex flex-col justify-between group text-left"
               >
                 <div className="mb-4">
                   <TemplateMiniPreview layout={layout} theme={matchingTheme} />
@@ -341,6 +438,12 @@ export default function Templates({ onSelectTemplateWithTheme }) {
               </div>
             );
           })}
+          <ProgressiveGridSentinel
+            hasMore={hasMore}
+            sentinelRef={sentinelRef}
+            onShowMore={showMore}
+            remaining={filteredLayouts.length - visibleLayouts.length}
+          />
         </div>
       )}
     </div>

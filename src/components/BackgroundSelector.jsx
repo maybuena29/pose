@@ -94,16 +94,16 @@ export default function BackgroundSelector({
         </div>
       )}
 
-      {/* Pattern Category Pills */}
+      {/* Pattern Filter Chips */}
       <ScrollableTabs>
         {BACKGROUND_CATEGORIES.map((cat) => (
           <button
             key={cat.id}
             onClick={() => setActiveTab(cat.id)}
-            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all select-none active:scale-95 ${
+            className={`flex-shrink-0 px-2.5 py-1 rounded-lg border text-[11px] whitespace-nowrap transition-colors select-none ${
               activeTab === cat.id
-                ? 'bg-studio-900 text-white shadow-xs font-semibold'
-                : 'bg-studio-100 text-studio-600 hover:bg-studio-200'
+                ? 'border-studio-900 bg-studio-100 text-studio-900 font-semibold'
+                : 'border-studio-200 bg-white text-studio-600 hover:border-studio-300'
             }`}
           >
             {cat.label}
@@ -112,7 +112,7 @@ export default function BackgroundSelector({
       </ScrollableTabs>
 
       {/* Background Patterns & Aura Grid */}
-      <div className="grid grid-cols-2 gap-2.5 max-h-64 md:max-h-none overflow-y-auto md:overflow-visible thin-scrollbar pr-1 pb-2">
+      <div className="grid grid-cols-2 gap-2.5 pb-2">
         {filteredPatterns.map((pat) => {
           const isSelected = currentTheme.bgPatternId === pat.id;
 
