@@ -841,7 +841,7 @@ export const NEWSPAPER_COPY = {
     rightFooterBody2: 'Pin favorite templates, drag-reorder cuts between frames, step back through Undo/Redo history, and preview subtle film halation and sepia toning before committing your session to print.',
     rightFooterBody3: 'Export lossless PNG, high-quality JPG, multi-cut PDF sheets, or send straight to a desktop printer in one click with true borderless margins and sharp blackletter typography.',
     rightFooterBody4: 'Decorate broadsheets and photostrips with handpicked stamps, ribbons, and doodles that snap along smart guides and erase cleanly with a single press of the Delete key.',
-    bottomFolio: 'MANILA OLD PRESS • ARCHIVE 2026 • 300 DPI',
+    bottomFolio: `MANILA OLD PRESS • ARCHIVE ${new Date().getFullYear()} • 300 DPI`,
   },
 };
 
@@ -867,3 +867,38 @@ export const WANTED_GRUNGE_SPECKS = (() => {
   });
   return specks;
 })();
+
+// Maximum practical outer sheet corner radius (at 360px reference width) so strips & cards never become circular
+export const MAX_SHEET_BORDER_RADIUS = 18;
+
+/**
+ * Scales and safely clamps outer layout corner radius against the composition's shortest edge.
+ */
+export function getEffectiveSheetRadius(rawRadius, width, height) {
+  const numeric = Math.max(0, Math.min(MAX_SHEET_BORDER_RADIUS, Number(rawRadius) || 0));
+  if (numeric === 0 || !width || !height) return 0;
+  const scaled = (numeric / 360) * width;
+  const maxSafeByShape = Math.min(width, height) * 0.1;
+  return Math.min(scaled, maxSafeByShape);
+}
+
+/**
+ * Formats the browser's current local date & time (never UTC) for template stamps and export filenames.
+ */
+export function getLocalDateParts(date = new Date()) {
+  const year = String(date.getFullYear());
+  const monthIndex = date.getMonth();
+  const month = String(monthIndex + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const monthShort = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][monthIndex];
+  return {
+    year,
+    yy: year.slice(-2),
+    month,
+    day,
+    monthShort,
+    dotted: `${year}.${month}.${day}`,
+    isoLocal: `${year}-${month}-${day}`,
+    quartz: `'${year.slice(-2)} ${month} ${day}`,
+  };
+}

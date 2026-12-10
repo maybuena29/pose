@@ -1,7 +1,13 @@
-import React, { useState, useMemo } from 'react';
-import { THEMES, THEME_COLLECTIONS } from '../utils/templatesData';
+import React, { useState, useMemo, useEffect } from 'react';
+import { LAYOUTS, THEMES, THEME_COLLECTIONS, MAX_SHEET_BORDER_RADIUS } from '../utils/templatesData';
 import { Check, Search } from 'lucide-react';
-import ScrollableTabs from './ScrollableTabs';
+import TemplateMiniPreview from './TemplateMiniPreview';
+import {
+  formatShotCountLabel,
+  getAvailableShotCounts,
+  useProgressiveVisible,
+  ProgressiveGridSentinel,
+} from './ProgressiveLoader';
 
 export default function ThemeSelector({
   currentThemeId = 'minimalist',
@@ -11,7 +17,18 @@ export default function ThemeSelector({
 }) {
   const [activeTab, setActiveTab] = useState('themes'); // 'themes' | 'borders' | 'custom'
   const [selectedCollection, setSelectedCollection] = useState('all');
+  const [selectedShotCount, setSelectedShotCount] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    setSelectedShotCount('all');
+  }, [selectedCollection]);
+
+  const layoutMap = useMemo(() => {
+    const map = new Map();
+    LAYOUTS.forEach((l) => map.set(l.id, l));
+    return map;
+  }, []);
 
   const customColors = [
     '#FAF9F6', '#FFFFFF', '#141413', '#24211E',
@@ -20,8 +37,15 @@ export default function ThemeSelector({
   ];
 
   const currentRadius = customTheme.borderRadius !== undefined ? customTheme.borderRadius : 6;
+  const currentSheetRadius = Math.max(
+    0,
+    Math.min(
+      MAX_SHEET_BORDER_RADIUS,
+      customTheme.sheetBorderRadius !== undefined ? Number(customTheme.sheetBorderRadius) : 0
+    )
+  );
 
-  const filteredThemes = useMemo(() => {
+  const collectionThemes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return THEMES.filter((t) => {
       if (selectedCollection !== 'all' && t.collection !== selectedCollection) return false;
@@ -34,6 +58,32 @@ export default function ThemeSelector({
     });
   }, [selectedCollection, searchQuery]);
 
+  const availableShotCounts = useMemo(
+    () => getAvailableShotCounts(
+      collectionThemes,
+      (t) => (layoutMap.get(t.recommendedLayout) || LAYOUTS[0])?.slotsCount
+    ),
+    [collectionThemes, layoutMap]
+  );
+
+  const filteredThemes = useMemo(() => {
+    if (selectedShotCount === 'all') return collectionThemes;
+    return collectionThemes.filter((t) => {
+      const matched = layoutMap.get(t.recommendedLayout) || LAYOUTS[0];
+      return matched?.slotsCount === selectedShotCount;
+    });
+  }, [collectionThemes, selectedShotCount, layoutMap]);
+
+  const { visibleCount, hasMore, sentinelRef, showMore } = useProgressiveVisible(
+    filteredThemes.length,
+    `${selectedCollection}-${selectedShotCount}-${searchQuery}`,
+    14
+  );
+  const visibleThemes = useMemo(
+    () => filteredThemes.slice(0, visibleCount),
+    [filteredThemes, visibleCount]
+  );
+
   return (
     <div className="space-y-3.5">
       {/* Sub-tab navigation */}
@@ -44,7 +94,7 @@ export default function ThemeSelector({
             activeTab === 'themes' ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500 hover:text-studio-800'
           }`}
         >
-          Themes ({THEMES.length})
+          Themes ({filteredThemes.length})
         </button>
         <button
           onClick={() => setActiveTab('borders')}
@@ -52,7 +102,7 @@ export default function ThemeSelector({
             activeTab === 'borders' ? 'bg-white text-studio-900 shadow-xs font-semibold' : 'text-studio-500 hover:text-studio-800'
           }`}
         >
-          Borders & Radius
+          Borders
         </button>
         <button
           onClick={() => setActiveTab('custom')}
@@ -78,85 +128,168 @@ export default function ThemeSelector({
             />
           </div>
 
-          {/* Collection Filter Pills */}
-          <ScrollableTabs>
-            {THEME_COLLECTIONS.map((col) => (
-              <button
-                key={col.id}
-                onClick={() => setSelectedCollection(col.id)}
-                className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all ${
-                  selectedCollection === col.id
-                    ? 'bg-studio-900 text-white font-semibold'
-                    : 'bg-studio-100 text-studio-600 hover:bg-studio-200'
-                }`}
+          {/* Filter Row: Collection + Photo Count dropdowns */}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block text-left min-w-0">
+              <span className="block text-[9px] font-mono uppercase tracking-wider text-studio-400 mb-1">
+                Collection
+              </span>
+              <select
+                value={selectedCollection}
+                onChange={(e) => setSelectedCollection(e.target.value)}
+                className="w-full min-w-0 truncate px-2.5 py-2 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium touch-manipulation focus:outline-none focus:border-studio-900"
               >
-                {col.label}
-              </button>
-            ))}
-          </ScrollableTabs>
+                {THEME_COLLECTIONS.map((col) => (
+                  <option key={col.id} value={col.id}>
+                    {col.label}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-          <div className="grid grid-cols-2 gap-2.5 max-h-64 md:max-h-none overflow-y-auto md:overflow-visible thin-scrollbar pr-1 pb-4">
-            {filteredThemes.map((theme) => {
+            <label className="block text-left min-w-0">
+              <span className="block text-[9px] font-mono uppercase tracking-wider text-studio-400 mb-1">
+                Photo Count
+              </span>
+              <select
+                value={selectedShotCount === 'all' ? 'all' : String(selectedShotCount)}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setSelectedShotCount(v === 'all' ? 'all' : Number(v));
+                }}
+                className="w-full min-w-0 truncate px-2.5 py-2 rounded-xl border border-studio-200 bg-white text-xs text-studio-800 font-medium touch-manipulation focus:outline-none focus:border-studio-900"
+              >
+                <option value="all">All Photos</option>
+                {availableShotCounts.map((count) => (
+                  <option key={count} value={String(count)}>
+                    {formatShotCountLabel(count)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="flex items-center justify-between text-[11px] text-studio-500 font-mono">
+            <span>{filteredThemes.length} Themes</span>
+            {(selectedCollection !== 'all' || selectedShotCount !== 'all' || searchQuery) ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedCollection('all');
+                  setSelectedShotCount('all');
+                  setSearchQuery('');
+                }}
+                className="text-[10px] text-studio-700 underline hover:text-studio-900"
+              >
+                Reset filters
+              </button>
+            ) : (
+              <span className="text-[10px] text-studio-400">Tap preview to apply</span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-2 gap-2.5 pb-4">
+            {visibleThemes.map((theme) => {
               const isSelected = currentThemeId === theme.id;
+              const matchedLayout = layoutMap.get(theme.recommendedLayout) || LAYOUTS[0];
 
               return (
                 <div
                   key={theme.id}
                   onClick={() => onSelectTheme(theme.id)}
-                  className={`p-2.5 rounded-2xl border text-left cursor-pointer transition-all ${
+                  style={{ contentVisibility: 'auto', containIntrinsicSize: '140px 230px' }}
+                  className={`p-2 rounded-2xl border text-left cursor-pointer transition-colors relative flex flex-col justify-between ${
                     isSelected
-                      ? 'border-studio-900 bg-studio-100/60 ring-2 ring-studio-900/10 shadow-xs'
+                      ? 'border-studio-900 bg-studio-100/60 ring-2 ring-studio-900/10'
                       : 'border-studio-200 bg-white hover:border-studio-400'
                   }`}
                 >
-                  {/* Visual Palette Dots */}
-                  <div className="flex items-center gap-1.5 mb-2">
-                    <span
-                      style={{
-                        backgroundColor: theme.bgColor,
-                        backgroundImage: theme.bgType === 'gradient' ? theme.bgValue : 'none',
-                      }}
-                      className="w-4 h-4 rounded-full border border-black/10 shadow-xs"
-                    />
-                    <span
-                      style={{ backgroundColor: theme.frameColor }}
-                      className="w-4 h-4 rounded-full border border-black/10 shadow-xs"
-                    />
-                    <span
-                      style={{ backgroundColor: theme.textColor }}
-                      className="w-4 h-4 rounded-full border border-black/10 shadow-xs"
-                    />
-                    {isSelected && (
-                      <div className="ml-auto w-4 h-4 rounded-full bg-studio-900 text-white flex items-center justify-center">
-                        <Check className="w-2.5 h-2.5 stroke-[3]" />
-                      </div>
-                    )}
+                  {isSelected && (
+                    <div className="absolute top-2.5 right-2.5 z-30 w-4 h-4 rounded-full bg-studio-900 text-white flex items-center justify-center shadow-xs">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </div>
+                  )}
+
+                  <div className="mb-1.5">
+                    <TemplateMiniPreview layout={matchedLayout} theme={theme} />
                   </div>
 
-                  <p className="text-xs font-semibold text-studio-900 leading-tight truncate">
-                    {theme.name}
-                  </p>
-                  <p className="text-[10px] text-studio-500 mt-0.5 truncate font-mono">
-                    {theme.subCollection || theme.category}
-                  </p>
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-studio-900 leading-tight truncate">
+                      {theme.name}
+                    </p>
+                    <p className="text-[10px] text-studio-500 mt-0.5 truncate font-mono">
+                      {formatShotCountLabel(matchedLayout.slotsCount)} · {theme.subCollection || theme.category}
+                    </p>
+                  </div>
                 </div>
               );
             })}
+            <ProgressiveGridSentinel
+              hasMore={hasMore}
+              sentinelRef={sentinelRef}
+              onShowMore={showMore}
+              remaining={filteredThemes.length - visibleThemes.length}
+            />
           </div>
         </div>
       ) : activeTab === 'borders' ? (
         /* Dedicated Frame Borders & Corner Roundness Controls */
         <div className="space-y-4 bg-studio-50/70 p-3.5 rounded-2xl border border-studio-200">
+          {/* Outer Layout Sheet Corner Radius */}
+          <div className="space-y-2 pb-3 border-b border-studio-200/70">
+            <div className="flex items-center justify-between text-xs text-studio-800 font-medium">
+              <span>Main Layout Corner Radius</span>
+              <span className="font-mono text-studio-900 font-bold">{currentSheetRadius}px</span>
+            </div>
+            <div className="grid grid-cols-2 xs:grid-cols-4 gap-1.5">
+              {[
+                { label: 'Sharp (0)', value: 0, desc: 'Print Edge' },
+                { label: 'Subtle (6)', value: 6, desc: 'Crisp Trim' },
+                { label: 'Card (12)', value: 12, desc: 'Soft Card' },
+                { label: 'Round (18)', value: 18, desc: 'Max Curve' },
+              ].map((r) => (
+                <button
+                  key={r.label}
+                  type="button"
+                  onClick={() => onChangeCustomTheme('sheetBorderRadius', r.value)}
+                  className={`py-2 px-1 rounded-xl border text-center transition-all touch-manipulation ${
+                    currentSheetRadius === r.value
+                      ? 'bg-studio-900 text-white border-studio-900 font-bold shadow-xs'
+                      : 'bg-white text-studio-700 border-studio-200 hover:border-studio-400'
+                  }`}
+                >
+                  <span className="block text-[11px] font-mono leading-tight">{r.label}</span>
+                  <span className="block text-[8px] opacity-70 mt-0.5">{r.desc}</span>
+                </button>
+              ))}
+            </div>
+            <div className="space-y-1 pt-1">
+              <div className="flex items-center justify-between text-xs text-studio-600">
+                <span className="text-[11px] font-mono">Outer Sheet Curve (0–{MAX_SHEET_BORDER_RADIUS}px):</span>
+                <span className="text-[11px] font-mono font-bold">{currentSheetRadius}px</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max={MAX_SHEET_BORDER_RADIUS}
+                value={currentSheetRadius}
+                onChange={(e) => onChangeCustomTheme('sheetBorderRadius', Number(e.target.value))}
+                className="w-full accent-studio-900 cursor-pointer h-1.5 bg-studio-200 rounded-lg appearance-none touch-manipulation"
+              />
+            </div>
+          </div>
+
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs text-studio-800 font-medium">
-              <span>Corner Style (Radius)</span>
+              <span>Photo Frame Corner Radius</span>
               <span className="font-mono text-studio-900 font-bold">{currentRadius}px</span>
             </div>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 xs:grid-cols-4 gap-1.5">
               {[
                 { label: 'Sharp (0)', value: 0, desc: 'Classic Square' },
                 { label: 'Subtle (4)', value: 4, desc: 'Minimal' },
-                { label: 'Round (10)', value: 10, desc: 'Korean Booth' },
+                { label: 'Round (10)', value: 10, desc: 'Soft Frame' },
                 { label: 'Pill (20)', value: 20, desc: 'Soft Curve' },
               ].map((r) => (
                 <button
@@ -193,7 +326,7 @@ export default function ThemeSelector({
 
           <div className="space-y-1.5 pt-1 border-t border-studio-200/60">
             <label className="text-xs font-medium text-studio-700">Border Line Width</label>
-            <div className="grid grid-cols-4 gap-1.5">
+            <div className="grid grid-cols-2 xs:grid-cols-4 gap-1.5">
               {[
                 { label: 'None', width: 0 },
                 { label: 'Thin (1px)', width: 1 },

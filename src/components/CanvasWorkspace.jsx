@@ -3,7 +3,7 @@ import {
   ZoomIn, ZoomOut, Maximize2, Move, RotateCw, RotateCcw, 
   Trash2, Plus, Crop, Copy, ClipboardPaste, ArrowUp, ArrowDown, RefreshCw
 } from 'lucide-react';
-import { LAYOUTS, THEMES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS } from '../utils/templatesData';
+import { LAYOUTS, THEMES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS, getEffectiveSheetRadius, getLocalDateParts } from '../utils/templatesData';
 import { buildCssFilter, PRESETS } from '../utils/imageProcessing';
 import { createTrackedBlobUrl, isAllowedRasterImageFile } from '../utils/privacyUtils';
 import { NEWSPRINT_SPECKLES } from '../utils/newspaperArtwork';
@@ -854,7 +854,7 @@ export default function CanvasWorkspace({
   if (theme.fontStyle === 'korean') fontClass = 'font-korean';
 
   const userCaption = caption !== null && caption !== undefined ? caption : (theme.defaultCaption || '');
-  const userDate = dateText || (showDate ? new Date().toISOString().slice(0, 10).replace(/-/g, '.') : '');
+  const userDate = dateText || (showDate ? getLocalDateParts().dotted : '');
 
   const getAspectRatioStyle = () => {
     // Dynamic height scaled by zoomScale so zooming expands the actual scroll area (enabling smooth up/down/side pan)
@@ -970,9 +970,10 @@ export default function CanvasWorkspace({
           ref={containerRef}
           style={{
             transition: isDraggingNow ? 'none' : 'width 0.15s ease-out, height 0.15s ease-out',
+            borderRadius: `${getEffectiveSheetRadius(theme.sheetBorderRadius ?? 0, containerWidth, containerHeight).toFixed(2)}px`,
             ...getAspectRatioStyle()
           }}
-          className="relative m-auto shadow-korean-booth rounded-xl overflow-hidden flex flex-col"
+          className="relative m-auto ring-1 ring-studio-900/15 shadow-[0_0_0_1px_rgba(20,20,19,0.08),0_14px_34px_-4px_rgba(20,20,19,0.22),0_4px_12px_rgba(20,20,19,0.10)] overflow-hidden flex flex-col"
         >
         {/* Composition Background */}
         <div 
@@ -1512,7 +1513,7 @@ export default function CanvasWorkspace({
                               }}
                               className="absolute bottom-1.5 right-2 font-mono font-bold text-[10px] sm:text-xs text-[#FF8A24] tracking-wider pointer-events-none select-none"
                             >
-                              {`'${String(new Date().getFullYear()).slice(-2)} ${String(new Date().getMonth() + 1).padStart(2, '0')} ${String(new Date().getDate()).padStart(2, '0')}`}
+                              {getLocalDateParts().quartz}
                             </span>
                           )}
                         </>

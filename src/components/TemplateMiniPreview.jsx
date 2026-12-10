@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS } from '../utils/templatesData';
 import { NEWSPRINT_SPECKLES } from '../utils/newspaperArtwork';
 
@@ -40,7 +40,7 @@ function getPatternStyle(theme) {
   return {};
 }
 
-export default function TemplateMiniPreview({ layout, theme }) {
+function TemplateMiniPreview({ layout, theme }) {
   if (!layout || !theme) return null;
 
   const layoutRatio = parseRatio(layout.aspectRatio);
@@ -53,7 +53,10 @@ export default function TemplateMiniPreview({ layout, theme }) {
   const hideDefaultFooter = Boolean(variant || theme.hideDefaultFooter);
 
   return (
-    <div className="relative w-full aspect-[2/3] rounded-2xl bg-studio-100/80 p-2 flex items-center justify-center overflow-hidden shadow-inner border border-black/5">
+    <div
+      style={{ contain: 'layout style paint' }}
+      className="relative w-full aspect-[2/3] rounded-2xl bg-studio-100/80 p-2 flex items-center justify-center overflow-hidden border border-black/5"
+    >
       {/* Proportion-accurate miniature composition sheet */}
       <div
         style={{
@@ -64,7 +67,7 @@ export default function TemplateMiniPreview({ layout, theme }) {
           backgroundImage: theme.bgType === 'gradient' ? theme.bgValue : undefined,
           ...getPatternStyle(theme),
         }}
-        className="relative shadow-md overflow-hidden rounded-[2px] border border-black/15 select-none pointer-events-none"
+        className="relative shadow-xs overflow-hidden rounded-[2px] border border-black/15 select-none pointer-events-none"
       >
         {/* Film Sprockets */}
         {theme.hasSprockets && (
@@ -101,7 +104,7 @@ export default function TemplateMiniPreview({ layout, theme }) {
                 borderColor: theme.innerBorder ? (theme.innerBorderColor || 'rgba(0,0,0,0.1)') : 'transparent',
                 borderWidth: theme.borderWidth ? `${Math.max(0.5, theme.borderWidth * 0.45)}px` : '0.6px',
               }}
-              className="absolute border flex items-center justify-center overflow-hidden shadow-2xs"
+              className="absolute border flex items-center justify-center overflow-hidden"
             >
               <span
                 style={{ fontSize: '4.5cqw', color: inkColor }}
@@ -326,7 +329,7 @@ export default function TemplateMiniPreview({ layout, theme }) {
           return (
             <div style={{ color: inkColor }} className="absolute inset-0 z-15 overflow-hidden">
               <svg className="absolute inset-0 w-full h-full opacity-75" viewBox="0 0 100 150" preserveAspectRatio="none">
-                {NEWSPRINT_SPECKLES.slice(0, 70).map((pt, idx) => (
+                {NEWSPRINT_SPECKLES.slice(0, 24).map((pt, idx) => (
                   <circle key={idx} cx={pt.x * 100} cy={pt.y * 150} r={pt.r * 100} fill={inkColor} opacity={pt.alpha} />
                 ))}
               </svg>
@@ -351,14 +354,14 @@ export default function TemplateMiniPreview({ layout, theme }) {
                   </div>
                   <div style={{ borderColor: inkColor, fontSize: '2.1cqw' }} className="border-y flex justify-between font-serif font-bold uppercase py-[0.8%]">
                     <span className="truncate">{tplMeta.subheadline || 'POSE. STUDIO'}</span>
-                    <span>2026</span>
+                    <span>{new Date().getFullYear()}</span>
                   </div>
                 </div>
               ) : (
                 <div style={{ height: '23.4%' }} className="absolute inset-x-0 top-0 px-[6%] pt-[2.6%] flex flex-col justify-between">
                   <div style={{ borderColor: inkColor, fontSize: '2cqw' }} className="border-y flex justify-between font-serif font-bold uppercase py-[0.8%]">
                     <span className="truncate">{tplMeta.subheadline || 'MANILA CHRONICLE'}</span>
-                    <span>2026</span>
+                    <span>{new Date().getFullYear()}</span>
                   </div>
                   <div style={{ fontSize: '8.8cqw' }} className="font-blackletter text-center leading-none truncate">
                     {tplMeta.masthead || 'The Manila Chronicle'}
@@ -399,8 +402,9 @@ export default function TemplateMiniPreview({ layout, theme }) {
                       <img
                         src="/assets/newspaper/rolleiflex-camera.png"
                         alt=""
-                        style={{ filter: 'contrast(1.06) sepia(0.14)' }}
-                        className="w-[74%] max-h-[38%] mx-auto object-contain mix-blend-multiply opacity-[0.92] flex-shrink-0 my-auto"
+                        loading="lazy"
+                        decoding="async"
+                        className="w-[74%] max-h-[38%] mx-auto object-contain opacity-[0.9] flex-shrink-0 my-auto"
                       />
                       <div className="space-y-[1.5%]">
                         <div style={{ fontSize: '1.22cqw', borderColor: inkColor }} className="font-mono font-bold uppercase tracking-wider border-t pt-[1.5%] opacity-85 truncate">
@@ -433,8 +437,9 @@ export default function TemplateMiniPreview({ layout, theme }) {
                         <img
                           src="/assets/newspaper/movie-camera.png"
                           alt=""
-                          style={{ filter: 'contrast(1.06) sepia(0.14)' }}
-                          className="w-full h-[84%] object-contain mix-blend-multiply opacity-[0.92]"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-[84%] object-contain opacity-[0.9]"
                         />
                         <span style={{ fontSize: '1.08cqw' }} className="font-serif italic opacity-80 truncate max-w-full leading-none">
                           {NEWSPAPER_COPY.front.footerFigCaption}
@@ -487,8 +492,9 @@ export default function TemplateMiniPreview({ layout, theme }) {
                         <img
                           src="/assets/newspaper/rotary-phone.png"
                           alt=""
-                          style={{ filter: 'contrast(1.06) sepia(0.14)' }}
-                          className="w-full h-full object-contain mix-blend-multiply opacity-[0.92]"
+                          loading="lazy"
+                          decoding="async"
+                          className="w-full h-full object-contain opacity-[0.9]"
                         />
                       </div>
                     </div>
@@ -524,8 +530,9 @@ export default function TemplateMiniPreview({ layout, theme }) {
                       <img
                         src="/assets/newspaper/cinema-tripod.png"
                         alt=""
-                        style={{ filter: 'contrast(1.06) sepia(0.14)' }}
-                        className="w-[88%] max-h-[56%] mx-auto my-auto object-contain mix-blend-multiply opacity-[0.92] flex-shrink-0"
+                        loading="lazy"
+                        decoding="async"
+                        className="w-[88%] max-h-[56%] mx-auto my-auto object-contain opacity-[0.9] flex-shrink-0"
                       />
                       <div style={{ borderColor: inkColor }} className="border-t pt-[2.5%] text-center space-y-[1%]">
                         <div style={{ fontSize: '1.22cqw' }} className="font-serif font-bold uppercase tracking-wider">
@@ -586,7 +593,7 @@ export default function TemplateMiniPreview({ layout, theme }) {
                   className="absolute overflow-visible"
                 >
                   <rect x="8" y="8" width="184" height="184" fill="none" stroke={inkColor} strokeWidth="3.5" opacity="0.88" />
-                  {WANTED_GRUNGE_SPECKS.slice(0, 80).map((sp, k) => {
+                  {WANTED_GRUNGE_SPECKS.slice(0, 28).map((sp, k) => {
                     const rx = sp.side === 'top' || sp.side === 'bottom' ? 6 + sp.t * 184 : sp.side === 'left' ? 6 + sp.off * 184 : 191 + sp.off * 184;
                     const ry = sp.side === 'left' || sp.side === 'right' ? 6 + sp.t * 184 : sp.side === 'top' ? 6 + sp.off * 184 : 191 + sp.off * 184;
                     const rw = sp.side === 'top' || sp.side === 'bottom' ? sp.len * 184 : sp.thick * 184;
@@ -790,3 +797,5 @@ export default function TemplateMiniPreview({ layout, theme }) {
     </div>
   );
 }
+
+export default memo(TemplateMiniPreview);

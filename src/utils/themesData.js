@@ -2352,7 +2352,7 @@ export const THEMES = [
     innerBorder: true,
     innerBorderColor: 'rgba(250, 249, 246, 0.2)',
     borderRadius: 0,
-    defaultCaption: 'THE GOLDEN ISSUE • 2026',
+    defaultCaption: `THE GOLDEN ISSUE • ${new Date().getFullYear()}`,
     templateMeta: {
       masthead: 'ATELIER',
       headline: 'THE ICON ISSUE',

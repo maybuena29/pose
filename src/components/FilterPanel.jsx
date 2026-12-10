@@ -108,16 +108,16 @@ export default function FilterPanel({
         )}
       </div>
 
-      {/* Category Pills with smooth horizontal scrolling */}
+      {/* Category Filter Chips (light bordered tags distinct from navigation tabs) */}
       <ScrollableTabs>
         {PRESET_CATEGORIES.map((cat) => (
           <button
             key={cat.id}
             onClick={() => setActiveCategory(cat.id)}
-            className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all select-none active:scale-95 ${
+            className={`flex-shrink-0 px-2.5 py-1 rounded-lg border text-[11px] whitespace-nowrap transition-colors select-none ${
               activeCategory === cat.id
-                ? 'bg-studio-900 text-white shadow-xs font-semibold'
-                : 'bg-studio-100 text-studio-600 hover:bg-studio-200'
+                ? 'border-studio-900 bg-studio-100 text-studio-900 font-semibold'
+                : 'border-studio-200 bg-white text-studio-600 hover:border-studio-300'
             }`}
           >
             {cat.label}

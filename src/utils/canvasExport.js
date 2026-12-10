@@ -5,7 +5,7 @@
 
 import { jsPDF } from 'jspdf';
 import { renderProcessedImageToCanvas } from './imageProcessing';
-import { LAYOUTS, THEMES, PRINT_SIZES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS } from './templatesData';
+import { LAYOUTS, THEMES, PRINT_SIZES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS, getEffectiveSheetRadius, getLocalDateParts } from './templatesData';
 import { createTrackedBlobUrl } from './privacyUtils';
 import {
   NEWSPRINT_SPECKLES,
@@ -1370,6 +1370,7 @@ export async function renderCompositionToCanvas({
   logoPosition = 'bottom',
   stickers = [], // array of { id, text, type, x, y, size, rotation, bg, color }
   customThemeSettings = {}, // overrides for bgColor, frameColor, textColor, etc.
+  opaqueCornerBg = null, // solid corner fill when exporting non-alpha formats (JPG / PDF)
 }) {
   try {
     if (typeof document !== 'undefined' && document.fonts?.ready) {
@@ -1396,6 +1397,17 @@ export async function renderCompositionToCanvas({
   const W = canvas.width;
   const H = canvas.height;
   const { compX, compY, compW, compH } = getCompositionBox(layout, W, H);
+  const sheetRadius = getEffectiveSheetRadius(theme.sheetBorderRadius ?? 0, compW, compH);
+
+  if (sheetRadius > 0) {
+    if (opaqueCornerBg) {
+      ctx.fillStyle = opaqueCornerBg;
+      ctx.fillRect(0, 0, W, H);
+    }
+    ctx.save();
+    roundRect(ctx, compX, compY, compW, compH, sheetRadius);
+    ctx.clip();
+  }
 
   // 1. Draw Canvas Background (Solid, Abstract Aura Gradient, Pattern SVG, or Custom Image)
   let bgImg = null;
@@ -1594,7 +1606,7 @@ export async function renderCompositionToCanvas({
     drawOverlappingFrameDesign(ctx, theme.overlayType, effectiveSlots, compX, compY, compW, compH);
   }
 
-  const userDate = dateText || (showDate ? new Date().toISOString().slice(0, 10).replace(/-/g, '.') : '');
+  const userDate = dateText || (showDate ? getLocalDateParts().dotted : '');
 
   // Draw Specialized Template Variant Chrome (Newspaper, Wanted, Receipt, Postcard, Editorial, Digicam, Ticket)
   if (theme.templateVariant) {
@@ -1753,6 +1765,10 @@ export async function renderCompositionToCanvas({
     }
   }
 
+  if (sheetRadius > 0) {
+    ctx.restore();
+  }
+
   return canvas;
 }
 
@@ -1760,7 +1776,10 @@ export async function renderCompositionToCanvas({
  * Exports composition as a high-res PNG or JPEG File / Blob
  */
 export async function exportToImageBlob(options, format = 'image/png') {
-  const canvas = await renderCompositionToCanvas(options);
+  const canvas = await renderCompositionToCanvas({
+    ...options,
+    opaqueCornerBg: format === 'image/jpeg' ? '#FFFFFF' : null,
+  });
   return new Promise((resolve) => {
     canvas.toBlob(
       (blob) => {
@@ -1785,7 +1804,7 @@ export async function downloadCompositionImage(options, format = 'png') {
   const url = createTrackedBlobUrl(blob);
   const a = document.createElement('a');
   a.href = url;
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = getLocalDateParts().isoLocal;
   a.download = `POSE_${options.layoutId || 'strip'}_${dateStr}.${format}`;
   document.body.appendChild(a);
   a.click();
@@ -1797,7 +1816,10 @@ export async function downloadCompositionImage(options, format = 'png') {
  */
 export async function exportToPdf(options) {
   const chosenPrintSize = PRINT_SIZES.find(p => p.id === options.printSizeId) || PRINT_SIZES[0];
-  const canvas = await renderCompositionToCanvas(options);
+  const canvas = await renderCompositionToCanvas({
+    ...options,
+    opaqueCornerBg: '#FFFFFF',
+  });
   const imgData = canvas.toDataURL('image/jpeg', 0.95);
   canvas.width = 0;
   canvas.height = 0;
@@ -1814,6 +1836,6 @@ export async function exportToPdf(options) {
   // Zero-margin print layout matching exact print dimensions
   pdf.addImage(imgData, 'JPEG', 0, 0, chosenPrintSize.widthInches, chosenPrintSize.heightInches);
 
-  const dateStr = new Date().toISOString().slice(0, 10);
+  const dateStr = getLocalDateParts().isoLocal;
   pdf.save(`POSE_${options.layoutId || 'strip'}_${dateStr}.pdf`);
 }
