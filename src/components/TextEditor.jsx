@@ -259,10 +259,18 @@ export default function TextEditor({
                 className="w-full mt-0.5 px-2.5 py-1.5 rounded-lg border border-studio-200 bg-white text-xs text-studio-900 focus:outline-none focus:border-studio-900"
               />
             </div>
-            {['newspaper', 'wanted', 'postcard'].includes(templateVariant) && (
+            {['newspaper', 'wanted', 'postcard', 'receipt_tracklist', 'gazette', 'ig_feed'].includes(templateVariant) && (
               <div>
                 <label className="text-[10px] font-mono text-studio-500 uppercase">
-                  {templateVariant === 'newspaper' ? 'Story Lead / Column Title' : templateVariant === 'postcard' ? 'Handwritten Message' : 'Reward Amount'}
+                  {templateVariant === 'newspaper' || templateVariant === 'gazette'
+                    ? 'Story Lead / Column Title'
+                    : templateVariant === 'postcard'
+                    ? 'Handwritten Message'
+                    : templateVariant === 'receipt_tracklist'
+                    ? 'Receipt Lines (use | to separate)'
+                    : templateVariant === 'ig_feed'
+                    ? 'Hashtags'
+                    : 'Reward Amount'}
                 </label>
                 <input
                   type="text"

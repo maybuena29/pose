@@ -17,6 +17,7 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
   const layoutAspectRatio = parseRatio(options.layoutAspectRatio || activeLayout?.aspectRatio);
 
   const [selectedPrintSizeId, setSelectedPrintSizeId] = useState(recommendedPrintSizeId);
+  const [saveAsNew, setSaveAsNew] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [successMessage, setSuccessMessage] = useState(null);
 
@@ -52,6 +53,7 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
       if (onSavedToSession) {
         onSavedToSession({
           ...exportOptions,
+          saveAsNew,
           previewUrl: exportResult?.previewUrl || null,
         });
       }
@@ -77,6 +79,7 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
       if (onSavedToSession) {
         onSavedToSession({
           ...exportOptions,
+          saveAsNew,
           previewUrl: printResult?.previewUrl || null,
         });
       }
@@ -167,6 +170,19 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
             <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
             <span>{successMessage}</span>
           </div>
+        )}
+
+        {/* Optional Copy Toggle when editing an existing session design */}
+        {options.sessionDesignId && (
+          <label className="mt-4 flex items-center gap-2 text-xs text-studio-700 bg-studio-50 border border-studio-200/80 rounded-xl px-3 py-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={saveAsNew}
+              onChange={(e) => setSaveAsNew(e.target.checked)}
+              className="w-3.5 h-3.5 rounded accent-studio-900 cursor-pointer"
+            />
+            <span>Save as a new separate card in Session Designs</span>
+          </label>
         )}
 
         {/* Action Buttons */}

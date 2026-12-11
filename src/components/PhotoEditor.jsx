@@ -26,6 +26,7 @@ export default function PhotoEditor({
   setPhotos,
   onResetSession,
   onSaveDesignToSession,
+  onSyncDraft,
   onNavigateHome,
   initialLayoutId = 'strip_4',
   initialThemeId = 'minimalist',
@@ -33,6 +34,9 @@ export default function PhotoEditor({
 }) {
   // Active slot selection (0-based)
   const [selectedSlotIndex, setSelectedSlotIndex] = useState(0);
+  const [sessionDesignId, setSessionDesignId] = useState(
+    initialDesign?.sessionDesignId || initialDesign?.id || null
+  );
 
   const hydratedDesignKeyRef = useRef(initialDesign?._loadKey || null);
   const skipInitialPropSyncRef = useRef(Boolean(initialDesign));
@@ -133,7 +137,48 @@ export default function PhotoEditor({
     );
     setSelectedStickerId(null);
     setSelectedSlotIndex(0);
+    setSessionDesignId(initialDesign.sessionDesignId || initialDesign.id || null);
   }, [initialDesign]);
+
+  // Keep draft edits & active session design ID synced in parent App state across page switches
+  useEffect(() => {
+    if (!onSyncDraft) return;
+    onSyncDraft({
+      layoutId,
+      themeId,
+      customTheme: { ...customTheme },
+      customThemeSettings: { ...customTheme },
+      slotOverrides,
+      extraFrames,
+      caption,
+      captionSize,
+      dateText,
+      showDate,
+      showBarcode,
+      showLogo,
+      logoPosition,
+      fontStyle,
+      stickers,
+      sessionDesignId,
+    });
+  }, [
+    onSyncDraft,
+    layoutId,
+    themeId,
+    customTheme,
+    slotOverrides,
+    extraFrames,
+    caption,
+    captionSize,
+    dateText,
+    showDate,
+    showBarcode,
+    showLogo,
+    logoPosition,
+    fontStyle,
+    stickers,
+    sessionDesignId,
+  ]);
 
   // Sync when user selects a new layout or theme from outside
   useEffect(() => {
@@ -1114,7 +1159,7 @@ export default function PhotoEditor({
             backgroundImage: 'radial-gradient(rgba(20, 20, 19, 0.08) 1px, transparent 1px)',
             backgroundSize: '18px 18px',
           }}
-          className="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-[#E8E4DC] relative overflow-hidden min-h-0"
+          className="flex-1 min-w-0 flex flex-col items-center justify-center p-2 sm:p-4 bg-[#E8E4DC] relative overflow-hidden min-h-0"
         >
           {/* Pop-out Edge Reopen Handles when Sidebars are Hidden */}
           {!isLeftPanelOpen && (
@@ -1137,11 +1182,11 @@ export default function PhotoEditor({
           )}
           
           {/* Layout Name Subtitle (Left) + Active Slot Selector & Mode Toggle */}
-          <div className="w-full max-w-3xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-1.5 z-10 px-1">
-            <p className="text-[11px] font-mono text-studio-700 font-medium truncate text-left">
+          <div className="w-full max-w-3xl min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-1.5 z-10 px-1">
+            <p className="min-w-0 text-[11px] font-mono text-studio-700 font-medium truncate text-left">
               {activeLayout.name}
             </p>
-            <div className="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-1.5 max-w-full">
+            <div className="w-full sm:w-auto flex-shrink-0 flex flex-wrap items-center justify-between sm:justify-end gap-1.5 max-w-full">
               <div className="flex items-center gap-1 bg-white/85 backdrop-blur-md p-1 rounded-full border border-studio-200 shadow-2xs overflow-x-auto no-scrollbar max-w-full">
                 <span className="text-[10px] font-mono font-medium text-studio-400 px-1.5 uppercase">
                   Slot:
@@ -1574,9 +1619,16 @@ export default function PhotoEditor({
             fontStyle,
             stickers,
             customThemeSettings: customTheme,
+            sessionDesignId,
           }}
           onClose={() => setIsExportOpen(false)}
-          onSavedToSession={onSaveDesignToSession}
+          onSavedToSession={(savedOptions) => {
+            const savedId = onSaveDesignToSession?.(savedOptions);
+            if (savedId) {
+              setSessionDesignId(savedId);
+            }
+            return savedId;
+          }}
         />
       )}
 

@@ -9,6 +9,7 @@ function svgDataUrl(svgString) {
 
 export const STICKER_CATEGORIES = [
   { id: 'all', label: 'All Stickers' },
+  { id: 'templates', label: 'Template Props' },
   { id: 'postcards', label: 'Postcards & Mail' },
   { id: 'scrapbook', label: 'Scrapbook & Paper' },
   { id: 'floral', label: 'Floral & Botanical' },
@@ -893,5 +894,240 @@ export const ALL_STICKERS = [
     `),
     size: 0.25,
     aspect: 1.5,
+  },
+
+  // 16. REAL TEMPLATE PROPS & EXTRAS (Scrapbook PNGs, Newspaper Etchings, Editorial & Social Props)
+  {
+    id: 'tpl_sage_ribbon',
+    label: 'Chiffon Sage Ribbon',
+    category: 'scrapbook',
+    fromTemplate: true,
+    type: 'svg',
+    url: '/assets/scrapbook/ribbon-banner.png',
+    size: 0.45,
+    aspect: 3.52,
+  },
+  {
+    id: 'tpl_kraft_envelope',
+    label: 'Kraft Floral Envelope',
+    category: 'floral',
+    fromTemplate: true,
+    type: 'svg',
+    url: '/assets/scrapbook/kraft-envelope.png',
+    size: 0.3,
+    aspect: 0.87,
+  },
+  {
+    id: 'tpl_blue_thistle',
+    label: 'Pressed Blue Thistle',
+    category: 'floral',
+    fromTemplate: true,
+    type: 'svg',
+    url: '/assets/scrapbook/blue-thistle.png',
+    size: 0.2,
+    aspect: 0.66,
+  },
+  {
+    id: 'tpl_rolleiflex_cam',
+    label: 'Twin-Lens Film Camera',
+    category: 'editorial',
+    fromTemplate: true,
+    type: 'svg',
+    url: '/assets/newspaper/rolleiflex-camera.png',
+    size: 0.24,
+    aspect: 0.79,
+  },
+  {
+    id: 'tpl_cinema_tripod',
+    label: 'Cinema Tripod Camera',
+    category: 'editorial',
+    fromTemplate: true,
+    type: 'svg',
+    url: '/assets/newspaper/cinema-tripod.png',
+    size: 0.25,
+    aspect: 0.95,
+  },
+  {
+    id: 'tpl_movie_camera',
+    label: 'Archival Reel Camera',
+    category: 'editorial',
+    fromTemplate: true,
+    type: 'svg',
+    url: '/assets/newspaper/movie-camera.png',
+    size: 0.26,
+    aspect: 1.34,
+  },
+  {
+    id: 'tpl_rotary_phone',
+    label: 'Vintage Rotary Phone',
+    category: 'editorial',
+    fromTemplate: true,
+    type: 'svg',
+    url: '/assets/newspaper/rotary-phone.png',
+    size: 0.28,
+    aspect: 1.62,
+  },
+  {
+    id: 'tpl_torn_pink_scrap',
+    label: 'Torn Rose Paper Scrap',
+    category: 'scrapbook',
+    fromTemplate: true,
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="100" height="110" viewBox="0 0 100 110">
+        <polygon points="6,4 22,2 38,5 54,1 72,6 92,3 97,18 93,34 98,52 94,70 96,88 92,106 74,103 55,108 36,104 18,107 4,102 8,82 3,62 7,42 2,22" fill="#D79CA0"/>
+      </svg>
+    `),
+    size: 0.22,
+    aspect: 0.91,
+  },
+  {
+    id: 'tpl_white_gouache',
+    label: 'White Paint Brushstroke',
+    category: 'scrapbook',
+    fromTemplate: true,
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="180" height="100" viewBox="0 0 180 100">
+        <path d="M12 24 L56 14 L112 20 L146 12 L172 24 L160 36 L176 48 L162 60 L174 74 L148 86 L114 80 L76 88 L36 82 L14 88 L22 72 L6 60 L20 46 L8 34 Z" fill="#FAF9F6" stroke="#E5E0D8" stroke-width="1.5"/>
+      </svg>
+    `),
+    size: 0.34,
+    aspect: 1.8,
+  },
+  {
+    id: 'tpl_linen_masking_tape',
+    label: 'Linen Masking Tape',
+    category: 'tape',
+    fromTemplate: true,
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="140" height="44" viewBox="0 0 140 44">
+        <polygon points="4,4 136,2 132,12 138,22 133,32 137,40 4,42 8,30 2,20 7,10" fill="#F4EFE2" fill-opacity="0.88" stroke="#D5CCB8" stroke-width="1.5"/>
+      </svg>
+    `),
+    size: 0.28,
+    aspect: 3.18,
+  },
+  {
+    id: 'tpl_sage_craft_tape',
+    label: 'Sage Botanical Tape',
+    category: 'tape',
+    fromTemplate: true,
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="120" height="36" viewBox="0 0 120 36">
+        <polygon points="4,3 116,4 113,18 117,33 3,32 6,18" fill="#ADC6AD" fill-opacity="0.86" stroke="#8EAD8E" stroke-width="1.5"/>
+      </svg>
+    `),
+    size: 0.24,
+    aspect: 3.33,
+  },
+  {
+    id: 'tpl_receipt_qr',
+    label: 'Receipt QR Stamp',
+    category: 'editorial',
+    fromTemplate: true,
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" viewBox="0 0 90 90">
+        <rect x="2" y="2" width="86" height="86" fill="#FFFFFF" stroke="#161615" stroke-width="2"/>
+        <rect x="10" y="10" width="22" height="22" fill="none" stroke="#161615" stroke-width="4"/>
+        <rect x="17" y="17" width="8" height="8" fill="#161615"/>
+        <rect x="58" y="10" width="22" height="22" fill="none" stroke="#161615" stroke-width="4"/>
+        <rect x="65" y="17" width="8" height="8" fill="#161615"/>
+        <rect x="10" y="58" width="22" height="22" fill="none" stroke="#161615" stroke-width="4"/>
+        <rect x="17" y="65" width="8" height="8" fill="#161615"/>
+        <rect x="40" y="12" width="8" height="8" fill="#161615"/>
+        <rect x="40" y="28" width="8" height="16" fill="#161615"/>
+        <rect x="12" y="40" width="20" height="8" fill="#161615"/>
+        <rect x="42" y="50" width="14" height="10" fill="#161615"/>
+        <rect x="62" y="42" width="16" height="8" fill="#161615"/>
+        <rect x="54" y="66" width="12" height="12" fill="#161615"/>
+        <rect x="70" y="58" width="10" height="20" fill="#161615"/>
+      </svg>
+    `),
+    size: 0.2,
+    aspect: 1,
+  },
+  {
+    id: 'tpl_crossword_mini',
+    label: 'Mini Crossword Clip',
+    category: 'editorial',
+    fromTemplate: true,
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+        <rect x="2" y="2" width="92" height="92" fill="#FAF8F4" stroke="#161513" stroke-width="2"/>
+        <g stroke="#161513" stroke-width="1" opacity="0.4">
+          <line x1="25" y1="2" x2="25" y2="94"/><line x1="48" y1="2" x2="48" y2="94"/><line x1="71" y1="2" x2="71" y2="94"/>
+          <line x1="2" y1="25" x2="94" y2="25"/><line x1="2" y1="48" x2="94" y2="48"/><line x1="2" y1="71" x2="94" y2="71"/>
+        </g>
+        <rect x="71" y="2" width="23" height="23" fill="#161513"/>
+        <rect x="25" y="25" width="23" height="23" fill="#161513"/>
+        <rect x="2" y="71" width="23" height="23" fill="#161513"/>
+        <text x="13" y="18" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#161513">P</text>
+        <text x="36" y="18" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#161513">O</text>
+        <text x="59" y="18" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#161513">S</text>
+        <text x="59" y="41" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#161513">E</text>
+        <text x="59" y="64" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#161513">L</text>
+        <text x="59" y="87" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#161513">O</text>
+        <text x="82" y="87" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#161513">V</text>
+      </svg>
+    `),
+    size: 0.22,
+    aspect: 1,
+  },
+  {
+    id: 'tpl_ig_heart_bar',
+    label: 'IG Reaction Bar',
+    category: 'y2k',
+    fromTemplate: true,
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="130" height="44" viewBox="0 0 130 44">
+        <rect x="2" y="2" width="126" height="40" rx="20" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="2"/>
+        <path d="M30 31 C22 25, 17 20, 19 15 C21 11, 26 11, 30 16 C34 11, 39 11, 41 15 C43 20, 38 25, 30 31 Z" fill="#EF4444"/>
+        <circle cx="64" cy="21" r="9" fill="none" stroke="#111827" stroke-width="2.2"/>
+        <path d="M90 13 L109 21 L94 29 L98 22 Z" fill="none" stroke="#111827" stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+    `),
+    size: 0.28,
+    aspect: 2.95,
+  },
+  {
+    id: 'tpl_calendar_day_badge',
+    label: 'Local Calendar Date Seal',
+    category: 'editorial',
+    fromTemplate: true,
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="90" height="96" viewBox="0 0 90 96">
+        <rect x="4" y="10" width="82" height="82" rx="10" fill="#FAF9F5" stroke="#171716" stroke-width="3"/>
+        <rect x="4" y="10" width="82" height="24" rx="8" fill="#171716"/>
+        <text x="45" y="26" text-anchor="middle" font-family="monospace" font-size="11" font-weight="bold" fill="#FAF9F5">${['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'][new Date().getMonth()]}</text>
+        <text x="45" y="72" text-anchor="middle" font-family="serif" font-size="34" font-weight="bold" fill="#171716">${String(new Date().getDate()).padStart(2, '0')}</text>
+      </svg>
+    `),
+    size: 0.19,
+    aspect: 0.94,
+  },
+  {
+    id: 'tpl_boarding_stub',
+    label: 'Boarding Pass Air Stub',
+    category: 'postcards',
+    fromTemplate: true,
+    type: 'svg',
+    url: svgDataUrl(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="140" height="64" viewBox="0 0 140 64">
+        <rect x="3" y="3" width="134" height="58" rx="6" fill="#F8FAFC" stroke="#0F2942" stroke-width="2.5"/>
+        <line x1="94" y1="4" x2="94" y2="60" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="48" y="24" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#2563EB">BOARDING PASS</text>
+        <text x="48" y="45" text-anchor="middle" font-family="monospace" font-size="15" font-weight="bold" fill="#0F2942">MNL ✈ TYO</text>
+        <text x="116" y="38" text-anchor="middle" font-family="monospace" font-size="10" font-weight="bold" fill="#0F2942">FIRST</text>
+      </svg>
+    `),
+    size: 0.3,
+    aspect: 2.18,
   }
 ];
