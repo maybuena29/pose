@@ -6,9 +6,11 @@ export default function Studio({
   setPhotos,
   onResetSession,
   onSaveDesignToSession,
+  onSyncDraft,
   onNavigateHome,
   initialLayoutId,
   initialThemeId,
+  initialDesign = null,
 }) {
   return (
     <div className="w-full h-full">
@@ -17,9 +19,11 @@ export default function Studio({
         setPhotos={setPhotos}
         onResetSession={onResetSession}
         onSaveDesignToSession={onSaveDesignToSession}
+        onSyncDraft={onSyncDraft}
         onNavigateHome={onNavigateHome}
         initialLayoutId={initialLayoutId}
         initialThemeId={initialThemeId}
+        initialDesign={initialDesign}
       />
     </div>
   );

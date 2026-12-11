@@ -45,14 +45,15 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
         printSizeId: selectedPrintSizeId,
       };
 
-      if (format === 'pdf') {
-        await exportToPdf(exportOptions);
-      } else {
-        await downloadCompositionImage(exportOptions, format);
-      }
+      const exportResult = format === 'pdf'
+        ? await exportToPdf(exportOptions)
+        : await downloadCompositionImage(exportOptions, format);
 
       if (onSavedToSession) {
-        onSavedToSession(exportOptions);
+        onSavedToSession({
+          ...exportOptions,
+          previewUrl: exportResult?.previewUrl || null,
+        });
       }
 
       setSuccessMessage(`Saved ${format.toUpperCase()} (${currentSize.canvasWidth}×${currentSize.canvasHeight}px)`);
@@ -71,10 +72,13 @@ export default function ExportModal({ options, onClose, onSavedToSession }) {
         ...options,
         printSizeId: selectedPrintSizeId,
       };
-      await printComposition(exportOptions);
+      const printResult = await printComposition(exportOptions);
 
       if (onSavedToSession) {
-        onSavedToSession(exportOptions);
+        onSavedToSession({
+          ...exportOptions,
+          previewUrl: printResult?.previewUrl || null,
+        });
       }
     } catch (err) {
       console.error('Print error:', err);

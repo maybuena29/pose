@@ -1,11 +1,63 @@
-import React from 'react';
-import { Heart, Sparkles, Download, Printer, Trash2, ShieldCheck, ArrowRight, Camera, UploadCloud } from 'lucide-react';
-import { downloadCompositionImage, exportToPdf } from '../utils/canvasExport';
+import React, { useState, useEffect } from 'react';
+import { Sparkles, ShieldCheck } from 'lucide-react';
+import { downloadCompositionImage, exportToPdf, renderCompositionToCanvas, createCanvasPreviewUrl } from '../utils/canvasExport';
 import { printComposition } from '../utils/printUtils';
+import { LAYOUTS, THEMES } from '../utils/templatesData';
+import TemplateMiniPreview from '../components/TemplateMiniPreview';
+
+function SessionDesignThumb({ design, matchedLayout, mergedTheme }) {
+  const [src, setSrc] = useState(design.previewUrl || null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setSrc(design.previewUrl || null);
+    setFailed(false);
+  }, [design.previewUrl, design.timestamp]);
+
+  useEffect(() => {
+    if (src && !failed) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const canvas = await renderCompositionToCanvas(design);
+        const generatedUrl = await createCanvasPreviewUrl(canvas);
+        canvas.width = 0;
+        canvas.height = 0;
+        if (!cancelled && generatedUrl) {
+          setSrc(generatedUrl);
+          setFailed(false);
+        }
+      } catch {
+        // Fallback to TemplateMiniPreview on error
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [src, failed, design]);
+
+  if (src && !failed) {
+    return (
+      <img
+        src={src}
+        alt={design.layoutName || design.caption || 'Saved design'}
+        onError={() => setFailed(true)}
+        className="max-w-full max-h-full w-auto h-auto object-contain shadow-md ring-1 ring-black/10 transition-transform duration-200 group-hover:scale-[1.02]"
+      />
+    );
+  }
+
+  return (
+    <div className="w-full h-full flex items-center justify-center">
+      <TemplateMiniPreview layout={matchedLayout} theme={mergedTheme} />
+    </div>
+  );
+}
 
 export default function MyDesigns({ 
   sessionDesigns = [], 
-  onClearSessionDesigns, 
+  onClearSessionDesigns,
+  onRemoveDesign,
   onLoadDesignToStudio,
   onOpenStudio 
 }) {
@@ -26,7 +78,7 @@ export default function MyDesigns({
         {sessionDesigns.length > 0 && (
           <button
             onClick={onClearSessionDesigns}
-            className="self-start sm:self-auto px-3.5 py-1.5 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium transition-colors"
+            className="self-start sm:self-auto px-3.5 py-1.5 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-xs font-medium transition-colors touch-manipulation"
           >
             <span>Clear Session</span>
           </button>
@@ -55,62 +107,110 @@ export default function MyDesigns({
               No exported designs yet
             </h3>
             <p className="text-xs text-studio-500 max-w-sm mx-auto mt-1">
-              Create a 4-cut strip or photo booth collage in Studio. Once you download or print, your creations appear here for quick access.
+              Create a strip or photo booth collage in Studio. Once you download or print, your saved designs appear here so you can re-edit or re-export anytime.
             </p>
           </div>
           <button
             onClick={onOpenStudio}
-            className="py-2.5 px-6 rounded-full bg-studio-900 text-white font-medium text-xs inline-flex items-center hover:bg-studio-800 active:scale-95 transition-all shadow-sm"
+            className="py-2.5 px-6 rounded-full bg-studio-900 text-white font-medium text-xs inline-flex items-center hover:bg-studio-800 active:scale-95 transition-all shadow-sm touch-manipulation"
           >
             <span>Open Studio</span>
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-          {sessionDesigns.map((design, index) => (
-            <div
-              key={design.id || index}
-              className="bg-white rounded-3xl p-4 border border-studio-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4"
-            >
-              <div>
-                <div className="flex items-center justify-between text-xs mb-2 text-studio-500 font-mono">
-                  <span>Design #{index + 1}</span>
-                  <span>{new Date(design.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+          {sessionDesigns.map((design, index) => {
+            const matchedLayout = LAYOUTS.find((l) => l.id === design.layoutId) || LAYOUTS[0];
+            const baseTheme = THEMES.find((t) => t.id === design.themeId) || THEMES[0];
+            const mergedTheme = { ...baseTheme, ...(design.customThemeSettings || {}) };
+
+            return (
+              <div
+                key={design.id || index}
+                className="bg-white rounded-3xl p-4 border border-studio-200 shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-xs mb-2 text-studio-500 font-mono">
+                    <span className="truncate font-semibold text-studio-700">
+                      #{sessionDesigns.length - index} · {design.layoutName || matchedLayout.name}
+                    </span>
+                    <span className="flex-shrink-0">
+                      {new Date(design.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                  </div>
+
+                  {/* Clickable Rendered Layout Preview */}
+                  <button
+                    type="button"
+                    onClick={() => onLoadDesignToStudio?.(design)}
+                    style={{
+                      backgroundImage: 'radial-gradient(rgba(20, 20, 19, 0.08) 1px, transparent 1px)',
+                      backgroundSize: '14px 14px',
+                    }}
+                    className="w-full aspect-[2/3] bg-[#E8E4DC] rounded-2xl overflow-hidden flex items-center justify-center border border-studio-200/90 p-3 relative group cursor-pointer touch-manipulation"
+                    title="Click to reopen and edit in Studio"
+                  >
+                    <SessionDesignThumb
+                      design={design}
+                      matchedLayout={matchedLayout}
+                      mergedTheme={mergedTheme}
+                    />
+                    <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-full bg-studio-900/85 text-white text-[10px] font-medium opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shadow-sm">
+                      Tap to Edit
+                    </span>
+                  </button>
                 </div>
 
-                <div className="w-full aspect-[2/3] bg-studio-100 rounded-2xl overflow-hidden flex items-center justify-center border border-studio-200/80 p-2">
-                  <p className="font-serif font-black tracking-widest text-xs text-studio-700 text-center uppercase">
-                    {design.caption || 'POSE.'}
-                  </p>
+                {/* Action Buttons */}
+                <div className="space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => onLoadDesignToStudio?.(design)}
+                    className="w-full py-2.5 px-3 rounded-xl bg-studio-900 text-white text-xs font-semibold flex items-center justify-center hover:bg-studio-800 active:scale-95 transition-all touch-manipulation"
+                  >
+                    <span>Edit in Studio</span>
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => downloadCompositionImage(design, 'png')}
+                      className="py-2 px-3 rounded-xl bg-studio-100 text-studio-900 text-xs font-medium flex items-center justify-center border border-studio-200 hover:bg-studio-200 active:scale-95 transition-all touch-manipulation"
+                    >
+                      <span>PNG</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => exportToPdf(design)}
+                      className="py-2 px-3 rounded-xl bg-studio-100 text-studio-900 text-xs font-medium flex items-center justify-center border border-studio-200 hover:bg-studio-200 active:scale-95 transition-all touch-manipulation"
+                    >
+                      <span>PDF</span>
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => printComposition(design)}
+                      className="py-2 px-3 rounded-xl bg-white border border-studio-300 text-studio-800 text-xs font-medium flex items-center justify-center hover:bg-studio-50 active:scale-95 transition-all touch-manipulation"
+                    >
+                      <span>Print Directly</span>
+                    </button>
+                    {onRemoveDesign && (
+                      <button
+                        type="button"
+                        onClick={() => onRemoveDesign(design.id, index)}
+                        className="py-2 px-3 rounded-xl bg-white border border-red-200 text-red-600 text-xs font-medium flex items-center justify-center hover:bg-red-50 active:scale-95 transition-all touch-manipulation"
+                        title="Remove saved design"
+                      >
+                        <span>Remove</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
-
-              {/* Action Buttons */}
-              <div className="space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => downloadCompositionImage(design, 'png')}
-                    className="py-2 px-3 rounded-xl bg-studio-900 text-white text-xs font-medium flex items-center justify-center hover:bg-studio-800 active:scale-95 transition-all"
-                  >
-                    <span>PNG</span>
-                  </button>
-                  <button
-                    onClick={() => exportToPdf(design)}
-                    className="py-2 px-3 rounded-xl bg-studio-100 text-studio-900 text-xs font-medium flex items-center justify-center border border-studio-200 hover:bg-studio-200 active:scale-95 transition-all"
-                  >
-                    <span>PDF</span>
-                  </button>
-                </div>
-
-                <button
-                  onClick={() => printComposition(design)}
-                  className="w-full py-2 px-3 rounded-xl bg-white border border-studio-300 text-studio-800 text-xs font-medium flex items-center justify-center hover:bg-studio-50 active:scale-95 transition-all"
-                >
-                  <span>Print Directly</span>
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

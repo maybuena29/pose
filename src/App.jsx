@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useCallback } from 'react';
 import Navbar from './components/Navbar';
 import CameraCapture from './components/CameraCapture';
 import ImageUploader from './components/ImageUploader';
@@ -6,7 +6,7 @@ import Home from './pages/Home';
 import Studio from './pages/Studio';
 import Templates from './pages/Templates';
 import MyDesigns from './pages/MyDesigns';
-import { purgeAllMemoryUrls } from './utils/privacyUtils';
+import { purgeAllMemoryUrls, revokeTrackedBlobUrl } from './utils/privacyUtils';
 import { LAYOUTS, THEMES } from './utils/templatesData';
 
 export default function App() {
@@ -17,6 +17,7 @@ export default function App() {
   // Track selected template & theme across pages
   const [selectedLayoutId, setSelectedLayoutId] = useState('strip_4');
   const [selectedThemeId, setSelectedThemeId] = useState('minimalist');
+  const [editingDesign, setEditingDesign] = useState(null);
 
   // Direct camera / upload modal triggers from homepage
   const [isDirectCameraOpen, setIsDirectCameraOpen] = useState(false);
@@ -28,6 +29,7 @@ export default function App() {
       purgeAllMemoryUrls();
       setPhotos([]);
       setSessionDesigns([]);
+      setEditingDesign(null);
       setActivePage('home');
     }
   };
@@ -50,17 +52,104 @@ export default function App() {
   const handleSelectTemplate = (layoutId, themeId) => {
     if (layoutId) setSelectedLayoutId(layoutId);
     if (themeId) setSelectedThemeId(themeId);
+    setEditingDesign(null);
     setActivePage('studio');
   };
 
-  // Save an exported design to session
+  // Save or update an exported design in session with deep-cloned editable state + preview thumbnail
   const handleSaveDesignToSession = (exportOptions) => {
-    const newDesign = {
+    const requestedId = exportOptions.saveAsNew
+      ? null
+      : (exportOptions.sessionDesignId || editingDesign?.sessionDesignId || editingDesign?.id || null);
+    const resolvedId = requestedId || `design_${Date.now()}`;
+
+    const clonedDesign = {
       ...exportOptions,
-      id: `design_${Date.now()}`,
+      saveAsNew: undefined,
+      photos: (exportOptions.photos || []).map((p) => (
+        p ? { ...p, adjustments: p.adjustments ? { ...p.adjustments } : undefined } : p
+      )),
+      slotOverrides: JSON.parse(JSON.stringify(exportOptions.slotOverrides || {})),
+      extraFrames: JSON.parse(JSON.stringify(exportOptions.extraFrames || [])),
+      stickers: JSON.parse(JSON.stringify(exportOptions.stickers || [])),
+      customThemeSettings: JSON.parse(JSON.stringify(exportOptions.customThemeSettings || {})),
+      customTheme: JSON.parse(JSON.stringify(exportOptions.customThemeSettings || {})),
+      id: resolvedId,
+      sessionDesignId: resolvedId,
       timestamp: Date.now(),
     };
-    setSessionDesigns((prev) => [newDesign, ...prev]);
+
+    setSessionDesigns((prev) => {
+      const existingIndex = prev.findIndex((d) => d.id === resolvedId);
+      if (existingIndex !== -1) {
+        const previous = prev[existingIndex];
+        if (previous?.previewUrl && previous.previewUrl !== clonedDesign.previewUrl) {
+          revokeTrackedBlobUrl(previous.previewUrl);
+        }
+        return prev.map((d, idx) => (idx === existingIndex ? clonedDesign : d));
+      }
+      return [clonedDesign, ...prev];
+    });
+
+    setEditingDesign((prev) => (
+      prev
+        ? { ...prev, sessionDesignId: resolvedId, id: resolvedId }
+        : { ...clonedDesign, _loadKey: null }
+    ));
+
+    return resolvedId;
+  };
+
+  // Sync in-progress Studio edits to App state so leaving & returning keeps edits intact
+  const handleSyncStudioDraft = useCallback((draft) => {
+    setEditingDesign((prev) => ({
+      ...(prev || {}),
+      ...draft,
+      _loadKey: prev?._loadKey || null,
+    }));
+  }, []);
+
+  // Restore a saved session design back into Studio for further editing
+  const handleLoadDesignToStudio = (design) => {
+    if (!design) return;
+    const restoredPhotos = (design.photos || []).map((p) => (
+      p ? { ...p, adjustments: p.adjustments ? { ...p.adjustments } : undefined } : p
+    ));
+    setPhotos(restoredPhotos);
+    if (design.layoutId) setSelectedLayoutId(design.layoutId);
+    if (design.themeId) setSelectedThemeId(design.themeId);
+    setEditingDesign({
+      ...design,
+      sessionDesignId: design.id || design.sessionDesignId || null,
+      _loadKey: Date.now(),
+    });
+    setActivePage('studio');
+  };
+
+  const handleRemoveSessionDesign = (designId, designIndex) => {
+    setSessionDesigns((prev) => {
+      const target = prev.find((d, i) => (designId ? d.id === designId : i === designIndex));
+      if (target?.previewUrl) {
+        revokeTrackedBlobUrl(target.previewUrl);
+      }
+      return prev.filter((d, i) => (designId ? d.id !== designId : i !== designIndex));
+    });
+    if (designId) {
+      setEditingDesign((prev) => (
+        prev && (prev.sessionDesignId === designId || prev.id === designId)
+          ? { ...prev, sessionDesignId: null, id: null }
+          : prev
+      ));
+    }
+  };
+
+  const handleClearSessionDesigns = () => {
+    setSessionDesigns((prev) => {
+      prev.forEach((d) => {
+        if (d?.previewUrl) revokeTrackedBlobUrl(d.previewUrl);
+      });
+      return [];
+    });
   };
 
   return (
@@ -96,9 +185,11 @@ export default function App() {
             setPhotos={setPhotos}
             onResetSession={handleResetSession}
             onSaveDesignToSession={handleSaveDesignToSession}
+            onSyncDraft={handleSyncStudioDraft}
             onNavigateHome={() => setActivePage('home')}
             initialLayoutId={selectedLayoutId}
             initialThemeId={selectedThemeId}
+            initialDesign={editingDesign}
           />
         )}
 
@@ -113,7 +204,9 @@ export default function App() {
         {activePage === 'my-designs' && (
           <MyDesigns
             sessionDesigns={sessionDesigns}
-            onClearSessionDesigns={() => setSessionDesigns([])}
+            onClearSessionDesigns={handleClearSessionDesigns}
+            onRemoveDesign={handleRemoveSessionDesign}
+            onLoadDesignToStudio={handleLoadDesignToStudio}
             onOpenStudio={() => setActivePage('studio')}
           />
         )}

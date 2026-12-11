@@ -5,7 +5,19 @@
 
 import { jsPDF } from 'jspdf';
 import { renderProcessedImageToCanvas } from './imageProcessing';
-import { LAYOUTS, THEMES, PRINT_SIZES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS, getEffectiveSheetRadius, getLocalDateParts } from './templatesData';
+import {
+  LAYOUTS,
+  THEMES,
+  PRINT_SIZES,
+  NEWSPAPER_COPY,
+  WANTED_GRUNGE_SPECKS,
+  getEffectiveSheetRadius,
+  getLocalDateParts,
+  getCalendarGridData,
+  RECEIPT_QR_MATRIX,
+  GAZETTE_CROSSWORD_CELLS,
+  getPolaroidMatBox,
+} from './templatesData';
 import { createTrackedBlobUrl } from './privacyUtils';
 import {
   NEWSPRINT_SPECKLES,
@@ -447,10 +459,33 @@ function drawInkEngraving(ctx, img, x, y, w, h) {
   return true;
 }
 
+function drawContainImageRotated(ctx, img, x, y, w, h, rotDeg = 0, withShadow = false) {
+  if (!img || !img.naturalWidth || !img.naturalHeight) return;
+  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const boxRatio = w / Math.max(1, h);
+  let dw = w;
+  let dh = h;
+  if (imgRatio > boxRatio) {
+    dh = w / imgRatio;
+  } else {
+    dw = h * imgRatio;
+  }
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  if (rotDeg) ctx.rotate((rotDeg * Math.PI) / 180);
+  if (withShadow) {
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.16)';
+    ctx.shadowBlur = Math.max(6, w * 0.04);
+    ctx.shadowOffsetY = Math.max(3, h * 0.02);
+  }
+  ctx.drawImage(img, -dw / 2, -dh / 2, dw, dh);
+  ctx.restore();
+}
+
 /**
  * Draws specialized template variant chrome (Newspaper, Wanted, Receipt, Postcard, Editorial, Digicam, Ticket)
  */
-function drawTemplateVariantChrome(ctx, theme, layout, compX, compY, W, H, userDate, customThemeSettings, caption, effectiveSlots = [], newspaperImgs = null) {
+function drawTemplateVariantChrome(ctx, theme, layout, compX, compY, W, H, userDate, customThemeSettings, caption, effectiveSlots = [], newspaperImgs = null, scrapbookImgs = null) {
   const variant = theme.templateVariant;
   if (!variant) return;
   const tplMeta = { ...(theme.templateMeta || {}), ...(customThemeSettings?.templateMeta || {}) };
@@ -1326,6 +1361,439 @@ function drawTemplateVariantChrome(ctx, theme, layout, compX, compY, W, H, userD
       ctx.font = `600 ${Math.round(W * 0.017)}px "Space Mono", monospace`;
       ctx.fillText((userDate || 'NO. 00842 • POSE. CINEMA').toUpperCase(), compX + W / 2, compY + H * 0.928, W * 0.88);
     }
+  } else if (variant === 'polaroid_card') {
+    const labelStr = caption || userDate;
+    const chinSlot = (layout.id === 'polaroid_staggered' ? layout.slots[layout.slots.length - 1] : layout.slots[0]) || layout.slots[0];
+    if (labelStr && chinSlot) {
+      const chinMat = getPolaroidMatBox(chinSlot, false);
+      const chinCenterY = ((chinSlot.y + chinSlot.h) + (chinMat.y + chinMat.h)) / 2;
+      ctx.fillStyle = ink;
+      ctx.globalAlpha = 0.85;
+      ctx.font = `600 ${Math.round(W * (layout.id === 'polaroid_staggered' ? 0.036 : 0.044))}px "Caveat", cursive`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        labelStr,
+        compX + W * (chinMat.x + chinMat.w / 2),
+        compY + H * chinCenterY,
+        W * (chinMat.w - 0.04)
+      );
+    }
+  } else if (variant === 'taped_strip') {
+    // Semi-translucent off-white masking tape pinning top of the 3-cut strip
+    ctx.save();
+    ctx.translate(compX + W * 0.5, compY + H * 0.048);
+    ctx.rotate((-1.5 * Math.PI) / 180);
+    const tapeW = W * 0.3;
+    const tapeH = H * 0.046;
+    ctx.fillStyle = 'rgba(247, 243, 232, 0.78)';
+    ctx.fillRect(-tapeW / 2, -tapeH / 2, tapeW, tapeH);
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = Math.max(1, W * 0.002);
+    ctx.strokeRect(-tapeW / 2, -tapeH / 2, tapeW, tapeH);
+    ctx.restore();
+  } else if (variant === 'scrapbook_botanical') {
+    // Draped folded pale sage-blue chiffon ribbon across top
+    if (scrapbookImgs?.ribbon) {
+      drawContainImageRotated(ctx, scrapbookImgs.ribbon, compX + W * 0.06, compY - H * 0.02, W * 0.96, H * 0.32, 5, true);
+    }
+
+    // Bottom-center pressed blue thistle sprig overlapping lower Polaroid
+    if (scrapbookImgs?.thistle) {
+      drawContainImageRotated(ctx, scrapbookImgs.thistle, compX + W * 0.38, compY + H * 0.53, W * 0.19, H * 0.31, 8, true);
+    }
+
+    // Sage masking tape pinning bottom stem
+    ctx.save();
+    ctx.fillStyle = 'rgba(173, 198, 173, 0.85)';
+    ctx.fillRect(compX + W * 0.435, compY + H * 0.77, W * 0.11, H * 0.034);
+    ctx.restore();
+
+    // Cursive memory quote pinned bottom-left over white gouache stroke
+    ctx.save();
+    ctx.translate(compX + W * 0.09, compY + H * 0.675);
+    ctx.rotate((-4 * Math.PI) / 180);
+    ctx.fillStyle = ink;
+    const qSize = Math.round(W * 0.05);
+    ctx.font = `400 ${qSize}px "Great Vibes", cursive`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    const qWords = (caption || tplMeta.headline || 'Remember the memories you love most.').split(' ');
+    let qLine = '';
+    let qY = 0;
+    const maxQW = W * 0.4;
+    qWords.forEach((wd) => {
+      const test = qLine ? `${qLine} ${wd}` : wd;
+      if (ctx.measureText(test).width > maxQW && qLine) {
+        ctx.fillText(qLine, 0, qY, maxQW);
+        qY += qSize * 1.15;
+        qLine = wd;
+      } else {
+        qLine = test;
+      }
+    });
+    if (qLine) ctx.fillText(qLine, 0, qY, maxQW);
+    ctx.restore();
+  } else if (variant === 'receipt_tracklist') {
+    const padX = W * 0.09;
+    const rows = (tplMeta.locationText || '01 GOLDEN HOUR   03:31 | 02 MEMORIES   04:00 | TOTAL   04:23')
+      .split('|')
+      .map((r) => r.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = ink;
+    ctx.font = `900 ${Math.round(W * 0.088)}px "Inter", sans-serif`;
+    ctx.fillText((tplMeta.masthead || 'SUMMER GO CRAZY').toUpperCase(), compX + W / 2, compY + H * 0.052, W * 0.82);
+
+    ctx.font = `700 ${Math.round(W * 0.032)}px "Space Mono", monospace`;
+    ctx.fillText((tplMeta.subheadline || 'TRACK ORDER').toUpperCase(), compX + W / 2, compY + H * 0.092, W * 0.82);
+    ctx.globalAlpha = 0.65;
+    ctx.font = `500 ${Math.round(W * 0.025)}px "Space Mono", monospace`;
+    ctx.fillText(userDate || '', compX + W / 2, compY + H * 0.118, W * 0.82);
+    ctx.globalAlpha = 1;
+
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(1.2, W * 0.0028);
+    ctx.globalAlpha = 0.45;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.moveTo(compX + padX, compY + H * 0.136);
+    ctx.lineTo(compX + W - padX, compY + H * 0.136);
+    ctx.moveTo(compX + padX, compY + H * 0.258);
+    ctx.lineTo(compX + W - padX, compY + H * 0.258);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
+
+    // Receipt Track Rows
+    ctx.textAlign = 'left';
+    ctx.font = `600 ${Math.round(W * 0.026)}px "Space Mono", monospace`;
+    rows.forEach((row, rIdx) => {
+      const ry = compY + H * (0.155 + rIdx * 0.026);
+      ctx.globalAlpha = rIdx === rows.length - 1 ? 1 : 0.82;
+      ctx.fillText(row.toUpperCase(), compX + padX, ry, W - padX * 2);
+    });
+    ctx.globalAlpha = 1;
+
+    // Footer Colophon + Deterministic QR Grid
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = 0.75;
+    ctx.font = `400 ${Math.round(W * 0.021)}px "Playfair Display", Georgia, serif`;
+    ctx.fillText('Crafted for the moment. Simple, effortless, timeless.', compX + W / 2, compY + H * 0.798, W * 0.82);
+    ctx.globalAlpha = 1;
+    ctx.font = `700 ${Math.round(W * 0.021)}px "Space Mono", monospace`;
+    ctx.fillText('ALL RIGHTS RESERVED', compX + W / 2, compY + H * 0.826, W * 0.82);
+
+    const qrSize = W * 0.15;
+    const qrX = compX + W / 2 - qrSize / 2;
+    const qrY = compY + H * 0.848;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(qrX - 3, qrY - 3, qrSize + 6, qrSize + 6);
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)';
+    ctx.lineWidth = Math.max(1, W * 0.002);
+    ctx.strokeRect(qrX - 3, qrY - 3, qrSize + 6, qrSize + 6);
+    const cellSz = qrSize / 9;
+    ctx.fillStyle = ink;
+    RECEIPT_QR_MATRIX.forEach((row, ry) => {
+      row.forEach((bit, rx) => {
+        if (bit) {
+          ctx.fillRect(qrX + rx * cellSz, qrY + ry * cellSz, Math.ceil(cellSz), Math.ceil(cellSz));
+        }
+      });
+    });
+
+    ctx.font = `700 ${Math.round(W * 0.028)}px "Space Mono", monospace`;
+    ctx.fillText((tplMeta.headline || 'THE ART OF THE MOMENT').toUpperCase(), compX + W / 2, compY + H * 0.96, W * 0.82);
+  } else if (variant === 'gazette') {
+    const padX = W * 0.07;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(1.5, W * 0.0022);
+    ctx.beginPath();
+    ctx.moveTo(compX + padX, compY + H * 0.028);
+    ctx.lineTo(compX + W - padX, compY + H * 0.028);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = ink;
+    ctx.font = `400 ${Math.round(W * 0.088)}px "UnifrakturMaguntia", "Playfair Display", Georgia, serif`;
+    ctx.fillText(tplMeta.masthead || 'The Celebration News', compX + W / 2, compY + H * 0.082, W - padX * 2);
+
+    ctx.font = `600 ${Math.round(W * 0.024)}px "Playfair Display", Georgia, serif`;
+    ctx.fillText((tplMeta.headline || 'CELEBRATING THE STORY OF US').toUpperCase(), compX + W / 2, compY + H * 0.136, W - padX * 2);
+
+    ctx.beginPath();
+    ctx.moveTo(compX + padX, compY + H * 0.156);
+    ctx.lineTo(compX + W - padX, compY + H * 0.156);
+    ctx.moveTo(compX + padX, compY + H * 0.183);
+    ctx.lineTo(compX + W - padX, compY + H * 0.183);
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.8;
+    ctx.font = `600 ${Math.round(W * 0.019)}px "Space Mono", monospace`;
+    ctx.textAlign = 'left';
+    ctx.fillText((tplMeta.subheadline || 'SPECIAL EDITION').toUpperCase(), compX + padX, compY + H * 0.17, W * 0.56);
+    ctx.textAlign = 'right';
+    ctx.fillText(userDate || '', compX + W - padX, compY + H * 0.17, W * 0.28);
+    ctx.globalAlpha = 1;
+
+    // Lower-right Crossword + Milestones
+    const rX = compX + W * 0.475;
+    const rW = W * 0.455;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.font = `700 ${Math.round(W * 0.024)}px "Playfair Display", Georgia, serif`;
+    ctx.fillText((tplMeta.locationText || 'THE JOURNEY OF US').toUpperCase(), rX, compY + H * 0.625, rW);
+    ctx.beginPath();
+    ctx.moveTo(rX, compY + H * 0.65);
+    ctx.lineTo(rX + rW, compY + H * 0.65);
+    ctx.stroke();
+
+    const cwSize = rW * 0.78;
+    const cwX = rX;
+    const cwY = compY + H * 0.665;
+    const cwCell = cwSize / 6;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(cwX, cwY, cwSize, cwSize);
+    ctx.strokeRect(cwX, cwY, cwSize, cwSize);
+    GAZETTE_CROSSWORD_CELLS.forEach((row, ry) => {
+      row.forEach((ch, rx) => {
+        const cx = cwX + rx * cwCell;
+        const cy = cwY + ry * cwCell;
+        if (ch === '#') {
+          ctx.fillStyle = ink;
+          ctx.fillRect(cx, cy, cwCell, cwCell);
+        } else {
+          ctx.fillStyle = '#FAF8F4';
+          ctx.fillRect(cx, cy, cwCell, cwCell);
+          ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+          ctx.lineWidth = Math.max(1, W * 0.0014);
+          ctx.strokeRect(cx, cy, cwCell, cwCell);
+          ctx.fillStyle = ink;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.font = `700 ${Math.round(W * 0.018)}px "Space Mono", monospace`;
+          ctx.fillText(ch, cx + cwCell / 2, cy + cwCell / 2);
+        }
+      });
+    });
+
+    // Bottom 4-stat Milestone Row matching editorial spread
+    const msY = compY + H * 0.875;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(1.2, W * 0.002);
+    ctx.beginPath();
+    ctx.moveTo(rX, msY);
+    ctx.lineTo(rX + rW, msY);
+    ctx.stroke();
+    const localParts = getLocalDateParts();
+    [
+      { v: localParts.day, l: 'DAY' },
+      { v: '300', l: 'DPI' },
+      { v: localParts.month, l: 'MO' },
+      { v: localParts.yy, l: 'YR' },
+    ].forEach((st, idx) => {
+      const sx = rX + (rW / 4) * (idx + 0.5);
+      ctx.fillStyle = ink;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.font = `700 ${Math.round(W * 0.032)}px "Playfair Display", Georgia, serif`;
+      ctx.fillText(st.v, sx, msY + H * 0.012);
+      ctx.globalAlpha = 0.65;
+      ctx.font = `500 ${Math.round(W * 0.013)}px "Space Mono", monospace`;
+      ctx.fillText(st.l, sx, msY + H * 0.04);
+      ctx.globalAlpha = 1;
+    });
+  } else if (variant === 'calendar') {
+    const cal = getCalendarGridData();
+    const padX = W * 0.07;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(1.5, W * 0.0022);
+    ctx.beginPath();
+    ctx.moveTo(compX + padX, compY + H * 0.118);
+    ctx.lineTo(compX + W - padX, compY + H * 0.118);
+    ctx.stroke();
+
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'bottom';
+    ctx.font = `900 ${Math.round(W * 0.078)}px "Playfair Display", Georgia, serif`;
+    ctx.fillText(cal.monthName, compX + padX, compY + H * 0.105, W * 0.56);
+
+    ctx.textAlign = 'right';
+    ctx.font = `700 ${Math.round(W * 0.044)}px "Playfair Display", Georgia, serif`;
+    ctx.fillText(cal.year, compX + W - padX, compY + H * 0.085, W * 0.3);
+    ctx.fillStyle = muted;
+    ctx.font = `600 ${Math.round(W * 0.017)}px "Space Mono", monospace`;
+    ctx.fillText((tplMeta.masthead || 'MONTHLY EDITION').toUpperCase(), compX + W - padX, compY + H * 0.108, W * 0.36);
+
+    // 7-column live calendar grid
+    const gridLeft = compX + padX;
+    const gridW = W - padX * 2;
+    const colW = gridW / 7;
+    const headerY = compY + H * 0.605;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = muted;
+    ctx.font = `700 ${Math.round(W * 0.02)}px "Space Mono", monospace`;
+    cal.weekdayHeaders.forEach((wd, colIdx) => {
+      ctx.fillText(wd, gridLeft + colW * (colIdx + 0.5), headerY);
+    });
+
+    const numRows = Math.ceil(cal.cells.length / 7);
+    const gridTopY = compY + H * 0.642;
+    const rowStep = (H * 0.255) / Math.max(1, numRows);
+    cal.cells.forEach((cell, idx) => {
+      if (!cell) return;
+      const col = idx % 7;
+      const row = Math.floor(idx / 7);
+      const cx = gridLeft + colW * (col + 0.5);
+      const cy = gridTopY + rowStep * (row + 0.45);
+      if (cell.isToday) {
+        ctx.fillStyle = ink;
+        ctx.beginPath();
+        ctx.arc(cx, cy, W * 0.026, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = theme.bgColor || '#FAF9F5';
+        ctx.font = `700 ${Math.round(W * 0.025)}px "Playfair Display", Georgia, serif`;
+      } else {
+        ctx.fillStyle = ink;
+        ctx.font = `500 ${Math.round(W * 0.025)}px "Playfair Display", Georgia, serif`;
+      }
+      ctx.fillText(String(cell.day), cx, cy);
+    });
+
+    // Bottom schedule divider
+    ctx.strokeStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(compX + padX, compY + H * 0.916);
+    ctx.lineTo(compX + W - padX, compY + H * 0.916);
+    ctx.stroke();
+    ctx.globalAlpha = 0.78;
+    ctx.fillStyle = ink;
+    ctx.font = `600 ${Math.round(W * 0.02)}px "Space Mono", monospace`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText((tplMeta.headline || 'SCHEDULE & HIGHLIGHTS').toUpperCase(), compX + padX, compY + H * 0.936, W * 0.56);
+    ctx.textAlign = 'right';
+    ctx.fillText(userDate || '', compX + W - padX, compY + H * 0.936, W * 0.3);
+    ctx.globalAlpha = 1;
+  } else if (variant === 'ig_feed') {
+    const padX = W * 0.055;
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
+
+    // Top Instagram header bar
+    ctx.lineWidth = Math.max(2, W * 0.004);
+    ctx.strokeRect(compX + padX, compY + H * 0.028, W * 0.048, W * 0.036);
+    ctx.beginPath();
+    ctx.arc(compX + padX + W * 0.024, compY + H * 0.028 + W * 0.018, W * 0.01, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.round(W * 0.058)}px "Great Vibes", cursive`;
+    ctx.fillText('Instagram', compX + W / 2, compY + H * 0.046);
+
+    // Heart & DM icons top right
+    ctx.beginPath();
+    ctx.arc(compX + W - padX - W * 0.078, compY + H * 0.046, W * 0.017, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(compX + W - padX - W * 0.02, compY + H * 0.046, W * 0.019, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Profile row
+    const avR = W * 0.041;
+    const avX = compX + padX + avR;
+    const avY = compY + H * 0.115;
+    const avGrad = ctx.createLinearGradient(avX - avR, avY + avR, avX + avR, avY - avR);
+    avGrad.addColorStop(0, '#F59E0B');
+    avGrad.addColorStop(0.5, '#EC4899');
+    avGrad.addColorStop(1, '#8B5CF6');
+    ctx.fillStyle = avGrad;
+    ctx.beginPath();
+    ctx.arc(avX, avY, avR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(avX, avY, avR * 0.82, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = ink;
+    ctx.font = `700 ${Math.round(W * 0.022)}px "Playfair Display", serif`;
+    ctx.fillText('P.', avX, avY + 1);
+
+    ctx.textAlign = 'left';
+    ctx.font = `700 ${Math.round(W * 0.031)}px "Inter", sans-serif`;
+    ctx.fillText(tplMeta.masthead || 'pose.studio', avX + avR + W * 0.022, avY - H * 0.011, W * 0.6);
+    ctx.globalAlpha = 0.65;
+    ctx.font = `400 ${Math.round(W * 0.024)}px "Inter", sans-serif`;
+    ctx.fillText(tplMeta.subheadline || 'The Best Day Ever', avX + avR + W * 0.022, avY + H * 0.015, W * 0.6);
+    ctx.globalAlpha = 1;
+
+    // Bottom engagement row + red heart + bookmark
+    const actY = compY + H * 0.754;
+    ctx.fillStyle = '#EF4444';
+    const hr = W * 0.022;
+    const hx = compX + padX + hr;
+    ctx.beginPath();
+    ctx.arc(hx - hr * 0.45, actY - hr * 0.2, hr * 0.55, 0, Math.PI * 2);
+    ctx.arc(hx + hr * 0.45, actY - hr * 0.2, hr * 0.55, 0, Math.PI * 2);
+    ctx.moveTo(hx - hr, actY);
+    ctx.lineTo(hx, actY + hr);
+    ctx.lineTo(hx + hr, actY);
+    ctx.fill();
+
+    // Likes & Caption & Blue Hashtags
+    ctx.fillStyle = ink;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = `400 ${Math.round(W * 0.026)}px "Inter", sans-serif`;
+    ctx.fillText('Liked by friends and others', compX + padX, compY + H * 0.798, W - padX * 2);
+
+    const handleStr = `${tplMeta.masthead || 'pose.studio'} `;
+    ctx.font = `700 ${Math.round(W * 0.025)}px "Inter", sans-serif`;
+    const handleW = ctx.measureText(handleStr).width;
+    ctx.fillText(handleStr, compX + padX, compY + H * 0.835);
+    ctx.font = `400 ${Math.round(W * 0.025)}px "Inter", sans-serif`;
+    ctx.fillText(caption || tplMeta.headline || 'Together is our favorite place to be.', compX + padX + handleW, compY + H * 0.835, W - padX * 2 - handleW);
+
+    ctx.fillStyle = muted;
+    ctx.font = `400 ${Math.round(W * 0.023)}px "Inter", sans-serif`;
+    ctx.fillText(tplMeta.locationText || '#bestdayever #photobooth #pose', compX + padX, compY + H * 0.868, W - padX * 2);
+
+    // Bottom app nav divider + 5 geometric glyphs
+    ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+    ctx.lineWidth = Math.max(1.5, W * 0.0025);
+    ctx.beginPath();
+    ctx.moveTo(compX + padX, compY + H * 0.908);
+    ctx.lineTo(compX + W - padX, compY + H * 0.908);
+    ctx.stroke();
+
+    const navY = compY + H * 0.952;
+    const navStep = (W - padX * 2) / 5;
+    ctx.fillStyle = ink;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(2, W * 0.004);
+    // Home glyph
+    const h0 = compX + padX + navStep * 0.5;
+    ctx.fillRect(h0 - W * 0.018, navY - W * 0.012, W * 0.036, W * 0.028);
+    // Search glyph
+    const h1 = compX + padX + navStep * 1.5;
+    ctx.beginPath(); ctx.arc(h1, navY, W * 0.016, 0, Math.PI * 2); ctx.stroke();
+    // Plus glyph
+    const h2 = compX + padX + navStep * 2.5;
+    ctx.strokeRect(h2 - W * 0.018, navY - W * 0.018, W * 0.036, W * 0.036);
+    // Reels glyph
+    const h3 = compX + padX + navStep * 3.5;
+    ctx.strokeRect(h3 - W * 0.018, navY - W * 0.015, W * 0.036, W * 0.03);
+    // Avatar dot
+    const h4 = compX + padX + navStep * 4.5;
+    ctx.fillStyle = '#CBD5E1';
+    ctx.beginPath(); ctx.arc(h4, navY, W * 0.018, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
   ctx.restore();
@@ -1515,7 +1983,95 @@ export async function renderCompositionToCanvas({
     drawPoseLogo(ctx, compX + compW / 2, compY + compH * 0.022, compW * 0.002, theme);
   }
 
-  // 3. Render Photo Slots
+  // Preload botanical scrapbook assets when needed so both underlay and foreground share them cleanly
+  let scrapbookImgs = null;
+  if (theme.templateVariant === 'scrapbook_botanical') {
+    const [ribbon, envelope, thistle] = await Promise.all([
+      loadImageAsync('/assets/scrapbook/ribbon-banner.png'),
+      loadImageAsync('/assets/scrapbook/kraft-envelope.png'),
+      loadImageAsync('/assets/scrapbook/blue-thistle.png'),
+    ]);
+    scrapbookImgs = { ribbon, envelope, thistle };
+  }
+
+  // Draw Behind-Slot Variant Mats (Taped Strip white strip & Botanical Scrapbook backdrop/envelope)
+  // Note: Polaroid mat cards for polaroid_card and scrapbook_botanical are drawn per-slot inside the slot loop
+  // right before each slot photo so later Polaroid frames cleanly overlap earlier photos.
+  if (theme.templateVariant === 'taped_strip') {
+    const sx = compX + compW * 0.245;
+    const sy = compY + compH * 0.045;
+    const sw = compW * 0.51;
+    const sh = compH * 0.885;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.16)';
+    ctx.shadowBlur = Math.max(10, compW * 0.025);
+    ctx.shadowOffsetY = Math.max(4, compW * 0.01);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(sx, sy, sw, sh);
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(0,0,0,0.1)';
+    ctx.lineWidth = Math.max(1.5, compW * 0.0025);
+    ctx.strokeRect(sx, sy, sw, sh);
+    ctx.restore();
+  } else if (theme.templateVariant === 'scrapbook_botanical') {
+    // Organic dry-brush white gouache paint strokes left + right
+    ctx.save();
+    ctx.fillStyle = 'rgba(250, 249, 246, 0.93)';
+    const sx = (px) => compX + (px / 400) * compW;
+    const sy = (py) => compY + (py / 400) * compH;
+    ctx.beginPath();
+    [
+      [18, 228], [62, 215], [118, 222], [152, 216], [186, 226], [176, 238], [198, 248],
+      [184, 260], [205, 270], [182, 288], [195, 300], [158, 314], [126, 308], [92, 318],
+      [48, 310], [26, 318], [34, 304], [12, 294], [28, 278], [16, 264], [32, 248],
+    ].forEach(([px, py], i) => (i === 0 ? ctx.moveTo(sx(px), sy(py)) : ctx.lineTo(sx(px), sy(py))));
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    [
+      [235, 122], [268, 112], [305, 118], [348, 110], [386, 122], [374, 134], [392, 146],
+      [378, 158], [394, 172], [376, 186], [390, 202], [372, 222], [386, 244], [368, 264],
+      [344, 274], [298, 266], [258, 274], [228, 258], [242, 232], [222, 198], [240, 162],
+    ].forEach(([px, py], i) => (i === 0 ? ctx.moveTo(sx(px), sy(py)) : ctx.lineTo(sx(px), sy(py))));
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Jagged torn pink paper scrap behind Polaroid #2
+    ctx.save();
+    ctx.translate(compX + compW * 0.87, compY + compH * 0.54);
+    ctx.rotate((14 * Math.PI) / 180);
+    const pw = compW * 0.2;
+    const ph = compH * 0.24;
+    ctx.fillStyle = '#D79CA0';
+    ctx.beginPath();
+    [
+      [6, 4], [22, 2], [38, 5], [54, 1], [72, 6], [92, 3], [97, 18], [93, 34], [98, 52],
+      [94, 70], [96, 88], [92, 106], [74, 103], [55, 108], [36, 104], [18, 107], [4, 102],
+      [8, 82], [3, 62], [7, 42], [2, 22],
+    ].forEach(([px, py], i) => {
+      const rx = ((px / 100) - 0.5) * pw;
+      const ry = ((py / 110) - 0.5) * ph;
+      if (i === 0) ctx.moveTo(rx, ry);
+      else ctx.lineTo(rx, ry);
+    });
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Upper-right dried blue thistle sprig
+    if (scrapbookImgs?.thistle) {
+      drawContainImageRotated(ctx, scrapbookImgs.thistle, compX + compW * 0.74, compY + compH * 0.29, compW * 0.17, compH * 0.21, -5, false);
+    }
+
+    // Photorealistic Kraft Floral Envelope tucked behind upper Polaroid
+    if (scrapbookImgs?.envelope) {
+      drawContainImageRotated(ctx, scrapbookImgs.envelope, compX - compW * 0.02, compY + compH * 0.27, compW * 0.35, compH * 0.43, -16, true);
+    }
+  }
+
+  // 3. Render Photo Slots (paired with per-slot Polaroid mats so later Polaroid cards cleanly overlap earlier photos)
   const loadedImages = await Promise.all(
     effectiveSlots.map(async (slot, index) => {
       const photoItem = photos[index];
@@ -1529,6 +2085,31 @@ export async function renderCompositionToCanvas({
     if (slot.deleted) continue;
     const photoItem = photos[i];
     const img = loadedImages[i];
+
+    if (theme.templateVariant === 'polaroid_card' || theme.templateVariant === 'scrapbook_botanical') {
+      const isCompactMat = theme.templateVariant === 'scrapbook_botanical';
+      const mat = getPolaroidMatBox(slot, isCompactMat);
+      const mx = compX + mat.x * compW;
+      const my = compY + mat.y * compH;
+      const mw = mat.w * compW;
+      const mh = mat.h * compH;
+      ctx.save();
+      if (mat.rotate) {
+        ctx.translate(mx + mw / 2, my + mh / 2);
+        ctx.rotate((mat.rotate * Math.PI) / 180);
+        ctx.translate(-(mx + mw / 2), -(my + mh / 2));
+      }
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.16)';
+      ctx.shadowBlur = Math.max(8, compW * 0.024);
+      ctx.shadowOffsetY = Math.max(4, compW * 0.01);
+      ctx.fillStyle = isCompactMat ? '#FFFFFF' : (theme.frameColor || '#F6F6F3');
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.shadowColor = 'transparent';
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+      ctx.lineWidth = Math.max(1.5, compW * 0.0025);
+      ctx.strokeRect(mx, my, mw, mh);
+      ctx.restore();
+    }
 
     const slotX = compX + slot.x * compW;
     const slotY = compY + slot.y * compH;
@@ -1620,7 +2201,7 @@ export async function renderCompositionToCanvas({
       ]);
       newspaperImgs = { cinemaCam, bellowsCam, rotaryPhone, typewriter };
     }
-    drawTemplateVariantChrome(ctx, theme, layout, compX, compY, compW, compH, userDate, customThemeSettings, caption, effectiveSlots, newspaperImgs);
+    drawTemplateVariantChrome(ctx, theme, layout, compX, compY, compW, compH, userDate, customThemeSettings, caption, effectiveSlots, newspaperImgs, scrapbookImgs);
   }
 
   // 4. Render Footer Section (Captions, Date, Branding — skipped on bespoke/new templates that manage their own chrome)
@@ -1794,12 +2375,49 @@ export async function exportToImageBlob(options, format = 'image/png') {
 }
 
 /**
- * Triggers direct browser download for PNG/JPG
+ * Renders a lightweight in-memory PNG thumbnail Data URL from an existing composition canvas.
+ * Returns a stable base64 data URI (never a transient blob URL) so thumbnails remain valid across navigation.
+ */
+export async function createCanvasPreviewUrl(sourceCanvas, maxDim = 540) {
+  if (!sourceCanvas || !sourceCanvas.width || !sourceCanvas.height) return null;
+  try {
+    const scale = Math.min(1, maxDim / Math.max(sourceCanvas.width, sourceCanvas.height));
+    const targetCanvas = scale < 1 ? document.createElement('canvas') : sourceCanvas;
+    if (scale < 1) {
+      targetCanvas.width = Math.max(1, Math.round(sourceCanvas.width * scale));
+      targetCanvas.height = Math.max(1, Math.round(sourceCanvas.height * scale));
+      const tCtx = targetCanvas.getContext('2d');
+      tCtx.drawImage(sourceCanvas, 0, 0, targetCanvas.width, targetCanvas.height);
+    }
+    const dataUrl = targetCanvas.toDataURL('image/png');
+    if (scale < 1) {
+      targetCanvas.width = 0;
+      targetCanvas.height = 0;
+    }
+    return dataUrl || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Triggers direct browser download for PNG/JPG and returns an in-memory session preview URL
  */
 export async function downloadCompositionImage(options, format = 'png') {
   const mimeType = format === 'jpg' ? 'image/jpeg' : 'image/png';
-  const blob = await exportToImageBlob(options, mimeType);
-  if (!blob) return;
+  const canvas = await renderCompositionToCanvas({
+    ...options,
+    opaqueCornerBg: mimeType === 'image/jpeg' ? '#FFFFFF' : null,
+  });
+  const [blob, previewUrl] = await Promise.all([
+    new Promise((resolve) =>
+      canvas.toBlob(resolve, mimeType, mimeType === 'image/jpeg' ? 0.95 : undefined)
+    ),
+    createCanvasPreviewUrl(canvas),
+  ]);
+  canvas.width = 0;
+  canvas.height = 0;
+  if (!blob) return { previewUrl: null };
 
   const url = createTrackedBlobUrl(blob);
   const a = document.createElement('a');
@@ -1809,6 +2427,7 @@ export async function downloadCompositionImage(options, format = 'png') {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+  return { previewUrl };
 }
 
 /**
@@ -1821,6 +2440,7 @@ export async function exportToPdf(options) {
     opaqueCornerBg: '#FFFFFF',
   });
   const imgData = canvas.toDataURL('image/jpeg', 0.95);
+  const previewUrl = await createCanvasPreviewUrl(canvas);
   canvas.width = 0;
   canvas.height = 0;
 
@@ -1838,4 +2458,5 @@ export async function exportToPdf(options) {
 
   const dateStr = getLocalDateParts().isoLocal;
   pdf.save(`POSE_${options.layoutId || 'strip'}_${dateStr}.pdf`);
+  return { previewUrl };
 }
