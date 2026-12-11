@@ -1,5 +1,12 @@
 import React, { memo } from 'react';
-import { NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS } from '../utils/templatesData';
+import {
+  NEWSPAPER_COPY,
+  WANTED_GRUNGE_SPECKS,
+  getCalendarGridData,
+  RECEIPT_QR_MATRIX,
+  GAZETTE_CROSSWORD_CELLS,
+  getPolaroidMatBox,
+} from '../utils/templatesData';
 import { NEWSPRINT_SPECKLES } from '../utils/newspaperArtwork';
 
 function parseRatio(str) {
@@ -86,33 +93,101 @@ function TemplateMiniPreview({ layout, theme }) {
           </div>
         )}
 
+        {/* Variant Underlays Behind Photo Slots */}
+        {(variant === 'scrapbook_botanical' || variant === 'taped_strip') && (
+          <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden">
+
+            {variant === 'taped_strip' && (
+              <div
+                style={{ left: '24.5%', top: '4.5%', width: '51%', height: '88.5%' }}
+                className="absolute bg-white border border-black/15 shadow-xs"
+              />
+            )}
+
+            {variant === 'scrapbook_botanical' && (
+              <>
+                <svg viewBox="0 0 400 400" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
+                  <path
+                    d="M18 228 Q62 212 118 222 L152 216 L186 226 L176 238 L198 248 L184 260 L205 270 L182 288 L195 300 L158 314 L126 308 L92 318 L48 310 L26 318 L34 304 L12 294 L28 278 L16 264 L32 248 Z"
+                    fill="#FAF9F6"
+                    opacity="0.93"
+                  />
+                  <path
+                    d="M235 122 L268 112 L305 118 L348 110 L386 122 L374 134 L392 146 L378 158 L394 172 L376 186 L390 202 L372 222 L386 244 L368 264 L344 274 L298 266 L258 274 L228 258 L242 232 L222 198 L240 162 Z"
+                    fill="#FAF9F6"
+                    opacity="0.93"
+                  />
+                </svg>
+                <div
+                  style={{ left: '77%', top: '42%', width: '20%', height: '24%', transform: 'rotate(14deg)' }}
+                  className="absolute bg-[#D79CA0]/90"
+                />
+                <img
+                  src="/assets/scrapbook/blue-thistle.png"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  style={{ left: '74%', top: '29%', width: '17%', height: '21%', transform: 'rotate(-5deg)' }}
+                  className="absolute object-contain"
+                />
+                <img
+                  src="/assets/scrapbook/kraft-envelope.png"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  style={{ left: '-2%', top: '27%', width: '35%', height: '43%', transform: 'rotate(-16deg)' }}
+                  className="absolute object-contain"
+                />
+              </>
+            )}
+          </div>
+        )}
+
         {/* Photo Slots matching exact layout percentages */}
         {layout.slots.map((s, idx) => {
           const baseR = theme.borderRadius !== undefined ? Number(theme.borderRadius) : 6;
           const slotRadius = baseR === 0 ? '0px' : `${(baseR / 360) * 100}cqw`;
+          const hasPolaroidMat = variant === 'polaroid_card' || variant === 'scrapbook_botanical';
+          const mat = hasPolaroidMat
+            ? getPolaroidMatBox(s, variant === 'scrapbook_botanical')
+            : null;
           return (
-            <div
-              key={idx}
-              style={{
-                left: `${s.x * 100}%`,
-                top: `${s.y * 100}%`,
-                width: `${s.w * 100}%`,
-                height: `${s.h * 100}%`,
-                transform: s.rotate ? `rotate(${s.rotate}deg)` : undefined,
-                backgroundColor: theme.frameColor || '#FFFFFF',
-                borderRadius: slotRadius,
-                borderColor: theme.innerBorder ? (theme.innerBorderColor || 'rgba(0,0,0,0.1)') : 'transparent',
-                borderWidth: theme.borderWidth ? `${Math.max(0.5, theme.borderWidth * 0.45)}px` : '0.6px',
-              }}
-              className="absolute border flex items-center justify-center overflow-hidden"
-            >
-              <span
-                style={{ fontSize: '4.5cqw', color: inkColor }}
-                className="font-mono font-semibold opacity-25"
+            <React.Fragment key={idx}>
+              {mat && (
+                <div
+                  style={{
+                    left: `${mat.x * 100}%`,
+                    top: `${mat.y * 100}%`,
+                    width: `${mat.w * 100}%`,
+                    height: `${mat.h * 100}%`,
+                    transform: mat.rotate ? `rotate(${mat.rotate}deg)` : undefined,
+                    backgroundColor: variant === 'scrapbook_botanical' ? '#FFFFFF' : (theme.frameColor || '#F6F6F3'),
+                  }}
+                  className="absolute border border-black/10 shadow-xs"
+                />
+              )}
+              <div
+                style={{
+                  left: `${s.x * 100}%`,
+                  top: `${s.y * 100}%`,
+                  width: `${s.w * 100}%`,
+                  height: `${s.h * 100}%`,
+                  transform: s.rotate ? `rotate(${s.rotate}deg)` : undefined,
+                  backgroundColor: theme.frameColor || '#FFFFFF',
+                  borderRadius: slotRadius,
+                  borderColor: theme.innerBorder ? (theme.innerBorderColor || 'rgba(0,0,0,0.1)') : 'transparent',
+                  borderWidth: theme.borderWidth ? `${Math.max(0.5, theme.borderWidth * 0.45)}px` : '0.6px',
+                }}
+                className="absolute border flex items-center justify-center overflow-hidden"
               >
-                #{idx + 1}
-              </span>
-            </div>
+                <span
+                  style={{ fontSize: '4.5cqw', color: inkColor }}
+                  className="font-mono font-semibold opacity-25"
+                >
+                  #{idx + 1}
+                </span>
+              </div>
+            </React.Fragment>
           );
         })}
 
@@ -772,6 +847,178 @@ function TemplateMiniPreview({ layout, theme }) {
               </div>
             </div>
           )
+        )}
+
+        {variant === 'taped_strip' && (
+          <div
+            style={{
+              left: '50%',
+              top: '4.8%',
+              width: '30%',
+              height: '4.6%',
+              backgroundColor: 'rgba(247, 243, 232, 0.85)',
+              transform: 'translate(-50%, -50%) rotate(-1.5deg)',
+            }}
+            className="absolute z-25 border-x border-black/15"
+          />
+        )}
+
+        {variant === 'scrapbook_botanical' && (
+          <div style={{ color: inkColor }} className="absolute inset-0 z-25 overflow-hidden">
+            <img
+              src="/assets/scrapbook/ribbon-banner.png"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              style={{ left: '6%', top: '-2%', width: '96%', height: '32%', transform: 'rotate(5deg)' }}
+              className="absolute object-contain"
+            />
+            <img
+              src="/assets/scrapbook/blue-thistle.png"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              style={{ left: '38%', top: '53%', width: '19%', height: '31%', transform: 'rotate(8deg)' }}
+              className="absolute object-contain"
+            />
+            <div style={{ left: '43.5%', top: '77%', width: '11%', height: '3.4%', backgroundColor: 'rgba(173, 198, 173, 0.85)' }} className="absolute" />
+            <div style={{ left: '9%', top: '67.5%', width: '40%', fontSize: '4.6cqw', transform: 'rotate(-4deg)' }} className="absolute font-script leading-[1.1] text-left">
+              {tplMeta.headline || 'Remember the memories you love most.'}
+            </div>
+          </div>
+        )}
+
+        {variant === 'receipt_tracklist' && (
+          <div style={{ color: inkColor }} className="absolute inset-0 z-15 px-[9%] overflow-hidden">
+            <div style={{ top: '2%', height: '24.5%' }} className="relative flex flex-col justify-between py-[2%]">
+              <div className="text-center leading-none">
+                <div style={{ fontSize: '8.2cqw' }} className="font-sans font-black uppercase truncate">
+                  {tplMeta.masthead || 'SUMMER GO CRAZY'}
+                </div>
+                <div style={{ fontSize: '3cqw' }} className="font-mono font-bold uppercase mt-[1%]">
+                  {tplMeta.subheadline || 'TRACK ORDER'}
+                </div>
+              </div>
+              <div style={{ borderColor: inkColor, fontSize: '2.2cqw' }} className="border-y border-dashed py-[2%] font-mono text-left opacity-80 truncate">
+                01 GOLDEN HOUR · 03:31
+              </div>
+            </div>
+            <div style={{ top: '78.5%', height: '19.5%' }} className="relative flex flex-col items-center justify-between py-[1.5%] text-center">
+              <div style={{ fontSize: '1.9cqw' }} className="font-mono font-bold uppercase">ALL RIGHTS RESERVED</div>
+              <div style={{ width: '14cqw', height: '14cqw' }} className="grid grid-cols-9 grid-rows-9 bg-white p-[0.5px] border border-black/20">
+                {RECEIPT_QR_MATRIX.flatMap((row, ry) =>
+                  row.map((bit, rx) => <div key={`${ry}-${rx}`} style={{ backgroundColor: bit ? inkColor : 'transparent' }} />)
+                )}
+              </div>
+              <div style={{ fontSize: '2.6cqw' }} className="font-mono font-bold uppercase truncate max-w-full">
+                {tplMeta.headline || 'THE ART OF THE MOMENT'}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {variant === 'gazette' && (
+          <div style={{ color: inkColor }} className="absolute inset-0 z-15 px-[7%] overflow-hidden">
+            <div style={{ top: '2.5%', height: '16%' }} className="relative flex flex-col justify-between text-center">
+              <div style={{ borderColor: inkColor }} className="border-t pt-[1%]">
+                <div style={{ fontSize: '8.2cqw' }} className="font-blackletter leading-none truncate">
+                  {tplMeta.masthead || 'The Celebration News'}
+                </div>
+              </div>
+              <div style={{ fontSize: '2.2cqw' }} className="font-serif font-semibold uppercase tracking-wider truncate">
+                {tplMeta.headline || 'CELEBRATING THE STORY OF US'}
+              </div>
+              <div style={{ borderColor: inkColor, fontSize: '1.7cqw' }} className="border-y py-[0.6%] flex justify-between font-mono uppercase opacity-80">
+                <span className="truncate">{tplMeta.subheadline || 'SPECIAL EDITION'}</span>
+                <span>{new Date().getFullYear()}</span>
+              </div>
+            </div>
+            <div style={{ left: '47.5%', top: '62.5%', width: '45.5%', height: '30.5%' }} className="absolute flex flex-col justify-between text-left">
+              <div className="grid grid-cols-6 gap-[0.5px] w-[78%] aspect-square border border-black/75 bg-white">
+                {GAZETTE_CROSSWORD_CELLS.flatMap((row, ry) =>
+                  row.map((ch, rx) => (
+                    <div
+                      key={`${ry}-${rx}`}
+                      style={{ fontSize: '1.5cqw', backgroundColor: ch === '#' ? inkColor : '#FAF8F4', color: ch === '#' ? 'transparent' : inkColor }}
+                      className="border border-black/25 flex items-center justify-center font-mono font-bold leading-none"
+                    >
+                      {ch}
+                    </div>
+                  ))
+                )}
+              </div>
+              <div style={{ borderColor: inkColor, fontSize: '2.4cqw' }} className="border-t pt-[2%] grid grid-cols-4 text-center font-serif font-bold">
+                <span>08</span><span>150</span><span>01</span><span>30</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {variant === 'calendar' && (() => {
+          const cal = getCalendarGridData();
+          return (
+            <div style={{ color: inkColor }} className="absolute inset-0 z-15 px-[7%] overflow-hidden">
+              <div style={{ top: '2.5%', height: '10%', borderColor: inkColor }} className="relative border-b flex items-end justify-between pb-[1%]">
+                <div style={{ fontSize: '7.2cqw' }} className="font-serif font-black leading-none truncate">{cal.monthName}</div>
+                <div style={{ fontSize: '4cqw' }} className="font-serif font-bold leading-none">{cal.year}</div>
+              </div>
+              <div style={{ left: '7%', top: '59.5%', width: '86%', height: '35%' }} className="absolute grid grid-cols-7 text-center content-start gap-y-[0.8cqw]">
+                {cal.weekdayHeaders.map((wd) => (
+                  <div key={wd} style={{ fontSize: '1.7cqw', color: mutedColor }} className="font-mono font-bold">{wd[0]}</div>
+                ))}
+                {cal.cells.map((cell, cIdx) => (
+                  <div key={cIdx} style={{ fontSize: '2.1cqw' }} className="font-serif leading-tight flex items-center justify-center">
+                    {cell && (
+                      <span
+                        style={{
+                          backgroundColor: cell.isToday ? inkColor : 'transparent',
+                          color: cell.isToday ? (theme.bgColor || '#FAF9F5') : inkColor,
+                          width: '3.6cqw',
+                          height: '3.6cqw',
+                        }}
+                        className="inline-flex items-center justify-center rounded-full"
+                      >
+                        {cell.day}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
+
+        {variant === 'ig_feed' && (
+          <div style={{ color: inkColor }} className="absolute inset-0 z-15 flex flex-col justify-between px-[5.5%] py-[2.5%] overflow-hidden">
+            <div className="space-y-[1.8%]">
+              <div className="flex items-center justify-between">
+                <span style={{ fontSize: '3.2cqw' }}>📷</span>
+                <span style={{ fontSize: '5.5cqw' }} className="font-script font-bold leading-none">Instagram</span>
+                <span style={{ fontSize: '3cqw' }}>♡ 💬</span>
+              </div>
+              <div className="flex items-center gap-[2%] text-left">
+                <div className="w-[7cqw] h-[7cqw] rounded-full bg-gradient-to-tr from-amber-400 via-rose-500 to-purple-600 p-[0.4cqw]">
+                  <div className="w-full h-full rounded-full bg-white" />
+                </div>
+                <div className="leading-tight">
+                  <div style={{ fontSize: '2.8cqw' }} className="font-sans font-bold">{tplMeta.masthead || 'pose.studio'}</div>
+                  <div style={{ fontSize: '2cqw' }} className="font-sans opacity-65">{tplMeta.subheadline || 'The Best Day Ever'}</div>
+                </div>
+              </div>
+            </div>
+            <div className="space-y-[1.4%] text-left">
+              <div className="flex justify-between" style={{ fontSize: '3.8cqw' }}>
+                <span><span className="text-red-500">♥</span> ◯ ▷</span>
+                <span>🔖</span>
+              </div>
+              <div style={{ fontSize: '2.3cqw' }} className="font-sans truncate">
+                <strong>{tplMeta.masthead || 'pose.studio'}</strong> {tplMeta.headline || 'Together is our favorite place to be.'}
+              </div>
+              <div className="border-t border-black/10 pt-[1.5%] flex justify-around opacity-75" style={{ fontSize: '3cqw' }}>
+                <span>⌂</span><span>🔍</span><span>⊞</span><span>▷</span><span>◉</span>
+              </div>
+            </div>
+          </div>
         )}
 
         {/* Generic Studio Footer ONLY on standard templates */}

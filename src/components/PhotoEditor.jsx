@@ -26,37 +26,163 @@ export default function PhotoEditor({
   setPhotos,
   onResetSession,
   onSaveDesignToSession,
+  onSyncDraft,
   onNavigateHome,
   initialLayoutId = 'strip_4',
   initialThemeId = 'minimalist',
+  initialDesign = null,
 }) {
   // Active slot selection (0-based)
   const [selectedSlotIndex, setSelectedSlotIndex] = useState(0);
+  const [sessionDesignId, setSessionDesignId] = useState(
+    initialDesign?.sessionDesignId || initialDesign?.id || null
+  );
+
+  const hydratedDesignKeyRef = useRef(initialDesign?._loadKey || null);
+  const skipInitialPropSyncRef = useRef(Boolean(initialDesign));
 
   // Layout & Theme state
-  const [layoutId, setLayoutId] = useState(initialLayoutId || 'strip_4');
-  const [themeId, setThemeId] = useState(initialThemeId || 'minimalist');
-  const [customTheme, setCustomTheme] = useState({});
-  const [slotOverrides, setSlotOverrides] = useState({});
-  const [extraFrames, setExtraFrames] = useState([]);
+  const resolvedInitThemeId = initialDesign?.themeId || initialThemeId || 'minimalist';
+  const initialThemeObj = THEMES.find((t) => t.id === resolvedInitThemeId) || THEMES[0];
+  const [layoutId, setLayoutId] = useState(initialDesign?.layoutId || initialLayoutId || 'strip_4');
+  const [themeId, setThemeId] = useState(resolvedInitThemeId);
+  const [customTheme, setCustomTheme] = useState(() => (
+    initialDesign?.customThemeSettings
+      ? JSON.parse(JSON.stringify(initialDesign.customThemeSettings))
+      : {}
+  ));
+  const [slotOverrides, setSlotOverrides] = useState(() => (
+    initialDesign?.slotOverrides
+      ? JSON.parse(JSON.stringify(initialDesign.slotOverrides))
+      : {}
+  ));
+  const [extraFrames, setExtraFrames] = useState(() => (
+    initialDesign?.extraFrames
+      ? JSON.parse(JSON.stringify(initialDesign.extraFrames))
+      : []
+  ));
   const [clipboardItem, setClipboardItem] = useState(null); // { type: 'photo' | 'frame', photo, slot }
   const [interactionMode, setInteractionMode] = useState('photo'); // 'photo' | 'frame'
 
-  // Typography & Decorations state (populated from theme default so user can directly edit it)
-  const initialThemeObj = THEMES.find((t) => t.id === (initialThemeId || 'minimalist')) || THEMES[0];
-  const [caption, setCaption] = useState(initialThemeObj.defaultCaption || '');
-  const [captionSize, setCaptionSize] = useState(13);
-  const [dateText, setDateText] = useState('');
-  const [showDate, setShowDate] = useState(true);
-  const [showBarcode, setShowBarcode] = useState(true);
-  const [showLogo, setShowLogo] = useState(true);
-  const [logoPosition, setLogoPosition] = useState('bottom'); // 'bottom' | 'top'
-  const [fontStyle, setFontStyle] = useState(initialThemeObj.fontStyle || 'sans');
-  const [stickers, setStickers] = useState([]);
+  // Typography & Decorations state (populated from saved design or theme default so user can directly edit it)
+  const [caption, setCaption] = useState(() => (
+    initialDesign && initialDesign.caption !== undefined && initialDesign.caption !== null
+      ? initialDesign.caption
+      : (initialThemeObj.defaultCaption || '')
+  ));
+  const [captionSize, setCaptionSize] = useState(initialDesign?.captionSize ?? 13);
+  const [dateText, setDateText] = useState(initialDesign?.dateText ?? '');
+  const [showDate, setShowDate] = useState(initialDesign?.showDate ?? true);
+  const [showBarcode, setShowBarcode] = useState(initialDesign?.showBarcode ?? true);
+  const [showLogo, setShowLogo] = useState(initialDesign?.showLogo ?? true);
+  const [logoPosition, setLogoPosition] = useState(initialDesign?.logoPosition || 'bottom'); // 'bottom' | 'top'
+  const [fontStyle, setFontStyle] = useState(
+    initialDesign?.fontStyle ||
+    initialDesign?.customThemeSettings?.fontStyle ||
+    initialThemeObj.fontStyle ||
+    'sans'
+  );
+  const [stickers, setStickers] = useState(() => (
+    initialDesign?.stickers
+      ? JSON.parse(JSON.stringify(initialDesign.stickers))
+      : []
+  ));
   const [selectedStickerId, setSelectedStickerId] = useState(null);
+
+  // Restore full saved design snapshot if initialDesign changes while editor stays mounted
+  useEffect(() => {
+    if (!initialDesign?._loadKey || initialDesign._loadKey === hydratedDesignKeyRef.current) {
+      return;
+    }
+    hydratedDesignKeyRef.current = initialDesign._loadKey;
+    const tObj = THEMES.find((item) => item.id === (initialDesign.themeId || 'minimalist')) || THEMES[0];
+    setLayoutId(initialDesign.layoutId || 'strip_4');
+    setThemeId(initialDesign.themeId || 'minimalist');
+    setCustomTheme(
+      initialDesign.customThemeSettings
+        ? JSON.parse(JSON.stringify(initialDesign.customThemeSettings))
+        : {}
+    );
+    setSlotOverrides(
+      initialDesign.slotOverrides
+        ? JSON.parse(JSON.stringify(initialDesign.slotOverrides))
+        : {}
+    );
+    setExtraFrames(
+      initialDesign.extraFrames
+        ? JSON.parse(JSON.stringify(initialDesign.extraFrames))
+        : []
+    );
+    setCaption(
+      initialDesign.caption !== undefined && initialDesign.caption !== null
+        ? initialDesign.caption
+        : (tObj.defaultCaption || '')
+    );
+    setCaptionSize(initialDesign.captionSize ?? 13);
+    setDateText(initialDesign.dateText ?? '');
+    setShowDate(initialDesign.showDate ?? true);
+    setShowBarcode(initialDesign.showBarcode ?? true);
+    setShowLogo(initialDesign.showLogo ?? true);
+    setLogoPosition(initialDesign.logoPosition || 'bottom');
+    setFontStyle(
+      initialDesign.fontStyle ||
+      initialDesign.customThemeSettings?.fontStyle ||
+      tObj.fontStyle ||
+      'sans'
+    );
+    setStickers(
+      initialDesign.stickers
+        ? JSON.parse(JSON.stringify(initialDesign.stickers))
+        : []
+    );
+    setSelectedStickerId(null);
+    setSelectedSlotIndex(0);
+    setSessionDesignId(initialDesign.sessionDesignId || initialDesign.id || null);
+  }, [initialDesign]);
+
+  // Keep draft edits & active session design ID synced in parent App state across page switches
+  useEffect(() => {
+    if (!onSyncDraft) return;
+    onSyncDraft({
+      layoutId,
+      themeId,
+      customTheme: { ...customTheme },
+      customThemeSettings: { ...customTheme },
+      slotOverrides,
+      extraFrames,
+      caption,
+      captionSize,
+      dateText,
+      showDate,
+      showBarcode,
+      showLogo,
+      logoPosition,
+      fontStyle,
+      stickers,
+      sessionDesignId,
+    });
+  }, [
+    onSyncDraft,
+    layoutId,
+    themeId,
+    customTheme,
+    slotOverrides,
+    extraFrames,
+    caption,
+    captionSize,
+    dateText,
+    showDate,
+    showBarcode,
+    showLogo,
+    logoPosition,
+    fontStyle,
+    stickers,
+    sessionDesignId,
+  ]);
 
   // Sync when user selects a new layout or theme from outside
   useEffect(() => {
+    if (skipInitialPropSyncRef.current) return;
     if (initialLayoutId) {
       setLayoutId(initialLayoutId);
       setSlotOverrides({});
@@ -64,6 +190,10 @@ export default function PhotoEditor({
   }, [initialLayoutId]);
 
   useEffect(() => {
+    if (skipInitialPropSyncRef.current) {
+      skipInitialPropSyncRef.current = false;
+      return;
+    }
     if (initialThemeId) {
       setThemeId(initialThemeId);
       const t = THEMES.find((item) => item.id === initialThemeId);
@@ -1029,7 +1159,7 @@ export default function PhotoEditor({
             backgroundImage: 'radial-gradient(rgba(20, 20, 19, 0.08) 1px, transparent 1px)',
             backgroundSize: '18px 18px',
           }}
-          className="flex-1 flex flex-col items-center justify-center p-2 sm:p-4 bg-[#E8E4DC] relative overflow-hidden min-h-0"
+          className="flex-1 min-w-0 flex flex-col items-center justify-center p-2 sm:p-4 bg-[#E8E4DC] relative overflow-hidden min-h-0"
         >
           {/* Pop-out Edge Reopen Handles when Sidebars are Hidden */}
           {!isLeftPanelOpen && (
@@ -1052,11 +1182,11 @@ export default function PhotoEditor({
           )}
           
           {/* Layout Name Subtitle (Left) + Active Slot Selector & Mode Toggle */}
-          <div className="w-full max-w-3xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-1.5 z-10 px-1">
-            <p className="text-[11px] font-mono text-studio-700 font-medium truncate text-left">
+          <div className="w-full max-w-3xl min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 mb-1.5 z-10 px-1">
+            <p className="min-w-0 text-[11px] font-mono text-studio-700 font-medium truncate text-left">
               {activeLayout.name}
             </p>
-            <div className="w-full sm:w-auto flex flex-wrap items-center justify-between sm:justify-end gap-1.5 max-w-full">
+            <div className="w-full sm:w-auto flex-shrink-0 flex flex-wrap items-center justify-between sm:justify-end gap-1.5 max-w-full">
               <div className="flex items-center gap-1 bg-white/85 backdrop-blur-md p-1 rounded-full border border-studio-200 shadow-2xs overflow-x-auto no-scrollbar max-w-full">
                 <span className="text-[10px] font-mono font-medium text-studio-400 px-1.5 uppercase">
                   Slot:
@@ -1486,11 +1616,19 @@ export default function PhotoEditor({
             showBarcode,
             showLogo,
             logoPosition,
+            fontStyle,
             stickers,
             customThemeSettings: customTheme,
+            sessionDesignId,
           }}
           onClose={() => setIsExportOpen(false)}
-          onSavedToSession={onSaveDesignToSession}
+          onSavedToSession={(savedOptions) => {
+            const savedId = onSaveDesignToSession?.(savedOptions);
+            if (savedId) {
+              setSessionDesignId(savedId);
+            }
+            return savedId;
+          }}
         />
       )}
 

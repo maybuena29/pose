@@ -3,12 +3,13 @@
  * Prints high-resolution photo strips & collages with zero browser header/footer clutter.
  */
 
-import { renderCompositionToCanvas } from './canvasExport';
+import { renderCompositionToCanvas, createCanvasPreviewUrl } from './canvasExport';
 import { PRINT_SIZES } from './templatesData';
 
 export async function printComposition(options) {
   const canvas = await renderCompositionToCanvas(options);
   const dataUrl = canvas.toDataURL('image/png');
+  const previewUrl = await createCanvasPreviewUrl(canvas);
   canvas.width = 0;
   canvas.height = 0;
   const chosenPrintSize = PRINT_SIZES.find(p => p.id === options.printSizeId) || PRINT_SIZES[0];
@@ -90,4 +91,5 @@ export async function printComposition(options) {
   if (iframe.contentDocument?.readyState === 'complete') {
     populateAndPrint();
   }
+  return { previewUrl };
 }

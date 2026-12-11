@@ -13,7 +13,7 @@ export const PRINT_SIZES = [
     canvasWidth: 600,
     canvasHeight: 1800,
     aspectRatio: '1 / 3',
-    recommendedLayouts: ['strip_4', 'strip_3', 'strip_5', 'receipt_strip', 'bookmark_strip', 'strip_4_wide', 'strip_4_film']
+    recommendedLayouts: ['strip_4', 'strip_3', 'strip_5', 'receipt_strip', 'receipt_track_2', 'bookmark_strip', 'strip_4_wide', 'strip_4_film']
   },
   {
     id: 'photo_4x6',
@@ -26,8 +26,8 @@ export const PRINT_SIZES = [
     aspectRatio: '2 / 3',
     recommendedLayouts: [
       'grid_4', 'double_strip_4', 'grid_6', 'single', 'duo_v', 'strip_3', 'collage_asymmetric', 'heart_collage', 'photocard_duo',
-      'newspaper_front', 'newspaper_classic', 'wanted_poster', 'magazine_spread', 'magazine_cover', 'digicam_ui',
-      'scrapbook_trio', 'scrapbook_layered_5', 'polaroid_overlap_4', 'postcard_collage', 'ticket_cinema', 'polaroid_duo', 'polaroid_trio', 'contact_sheet_6', 'contact_sheet_8'
+      'newspaper_front', 'newspaper_classic', 'newspaper_gazette', 'editorial_calendar', 'wanted_poster', 'magazine_spread', 'magazine_cover', 'digicam_ui',
+      'scrapbook_trio', 'scrapbook_layered_5', 'polaroid_overlap_4', 'polaroid_portrait', 'postcard_collage', 'ticket_cinema', 'polaroid_duo', 'polaroid_trio', 'contact_sheet_6', 'contact_sheet_8'
     ]
   },
   {
@@ -39,7 +39,7 @@ export const PRINT_SIZES = [
     canvasWidth: 1200,
     canvasHeight: 1200,
     aspectRatio: '1 / 1',
-    recommendedLayouts: ['grid_4', 'single', 'polaroid', 'grid_9']
+    recommendedLayouts: ['grid_4', 'single', 'polaroid', 'grid_9', 'polaroid_staggered', 'scrapbook_botanical']
   },
   {
     id: 'portrait_5x7',
@@ -83,7 +83,18 @@ export const PRINT_SIZES = [
     canvasWidth: 1080,
     canvasHeight: 1920,
     aspectRatio: '9 / 16',
-    recommendedLayouts: ['ig_story_single', 'ig_story_3', 'ig_story_collage', 'strip_4', 'single']
+    recommendedLayouts: ['ig_story_single', 'ig_story_3', 'ig_story_collage', 'strip_3_taped', 'strip_4', 'single']
+  },
+  {
+    id: 'ig_feed',
+    name: 'Instagram Post (4:5)',
+    description: '4:5 vertical social feed card',
+    widthInches: 3.6,
+    heightInches: 4.5,
+    canvasWidth: 1080,
+    canvasHeight: 1350,
+    aspectRatio: '4 / 5',
+    recommendedLayouts: ['ig_feed_frame', 'single']
   }
 ];
 
@@ -772,6 +783,117 @@ export const LAYOUTS = [
       { x: 0.08, y: 0.63, w: 0.84, h: 0.25 }
     ],
     footerHeight: 0.10
+  },
+  // SIGNATURE POLAROID, RECEIPT TRACKLIST, SCRAPBOOK, GAZETTE, CALENDAR & INSTAGRAM FEED
+  {
+    id: 'polaroid_staggered',
+    name: 'Staggered Polaroid Duo',
+    category: 'classic',
+    slotsCount: 2,
+    aspectRatio: '1 / 1',
+    defaultPrintSize: 'square_4x4',
+    description: 'Offset twin Polaroid frames with authentic white borders and wide bottom chins',
+    slots: [
+      { x: 0.055, y: 0.065, w: 0.39, h: 0.49 },
+      { x: 0.555, y: 0.315, w: 0.39, h: 0.49 }
+    ],
+    footerHeight: 0.05
+  },
+  {
+    id: 'polaroid_portrait',
+    name: 'Instant Portrait Polaroid',
+    category: 'classic',
+    slotsCount: 1,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Centered classic vertical Polaroid card with silver-white mat border and dark backdrop',
+    slots: [
+      { x: 0.145, y: 0.085, w: 0.71, h: 0.69 }
+    ],
+    footerHeight: 0.14
+  },
+  {
+    id: 'scrapbook_botanical',
+    name: 'Botanical Keepsake Scrapbook',
+    category: 'collage',
+    slotsCount: 2,
+    aspectRatio: '1 / 1',
+    defaultPrintSize: 'square_4x4',
+    description: 'Overlapping tilted Polaroid cards with top folded ribbon, floral envelope & cursive quote',
+    slots: [
+      { x: 0.275, y: 0.155, w: 0.32, h: 0.355, rotate: -6 },
+      { x: 0.545, y: 0.45, w: 0.315, h: 0.35, rotate: 14 }
+    ],
+    footerHeight: 0.06
+  },
+  {
+    id: 'strip_3_taped',
+    name: 'Taped Linen 3-Cut Strip',
+    category: 'booth',
+    slotsCount: 3,
+    aspectRatio: '9 / 16',
+    defaultPrintSize: 'ig_story',
+    description: 'White 3-cut photostrip pinned onto textured kraft linen with translucent masking tape',
+    slots: [
+      { x: 0.275, y: 0.08, w: 0.45, h: 0.255 },
+      { x: 0.275, y: 0.355, w: 0.45, h: 0.255 },
+      { x: 0.275, y: 0.63, w: 0.45, h: 0.255 }
+    ],
+    footerHeight: 0.05
+  },
+  {
+    id: 'receipt_track_2',
+    name: 'Tracklist Receipt Booth',
+    category: 'booth',
+    slotsCount: 2,
+    aspectRatio: '1 / 3',
+    defaultPrintSize: 'strip_2x6',
+    description: 'Thermal receipt strip with tracklist timestamps top, 2 photo cuts & scannable QR footer',
+    slots: [
+      { x: 0.09, y: 0.275, w: 0.82, h: 0.24 },
+      { x: 0.09, y: 0.53, w: 0.82, h: 0.24 }
+    ],
+    footerHeight: 0.20
+  },
+  {
+    id: 'newspaper_gazette',
+    name: 'The Celebration Gazette',
+    category: 'editorial',
+    slotsCount: 2,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Crisp ivory broadsheet newspaper with blackletter masthead, crossword puzzle & milestone stats',
+    slots: [
+      { x: 0.07, y: 0.195, w: 0.86, h: 0.405 },
+      { x: 0.07, y: 0.625, w: 0.37, h: 0.305 }
+    ],
+    footerHeight: 0.05
+  },
+  {
+    id: 'editorial_calendar',
+    name: 'Monthly Calendar & Keepsake',
+    category: 'editorial',
+    slotsCount: 1,
+    aspectRatio: '2 / 3',
+    defaultPrintSize: 'photo_4x6',
+    description: 'Editorial portrait keepsake paired with a live local-time monthly calendar & schedule footer',
+    slots: [
+      { x: 0.07, y: 0.135, w: 0.86, h: 0.435 }
+    ],
+    footerHeight: 0.05
+  },
+  {
+    id: 'ig_feed_frame',
+    name: 'Instagram Feed Card',
+    category: 'social',
+    slotsCount: 1,
+    aspectRatio: '4 / 5',
+    defaultPrintSize: 'ig_feed',
+    description: 'Classic 4:5 Instagram post card with profile header, likes, hashtags & bottom app nav',
+    slots: [
+      { x: 0.055, y: 0.165, w: 0.89, h: 0.555 }
+    ],
+    footerHeight: 0.08
   }
 ];
 
@@ -900,5 +1022,78 @@ export function getLocalDateParts(date = new Date()) {
     dotted: `${year}.${month}.${day}`,
     isoLocal: `${year}-${month}-${day}`,
     quartz: `'${year.slice(-2)} ${month} ${day}`,
+  };
+}
+
+/**
+ * Generates a live Sunday-start 7-column calendar matrix for the browser's current local month.
+ */
+export function getCalendarGridData(date = new Date()) {
+  const year = date.getFullYear();
+  const monthIndex = date.getMonth();
+  const todayDate = date.getDate();
+  const monthNames = [
+    'JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE',
+    'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER',
+  ];
+  const weekdayHeaders = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  const firstDayOfWeek = new Date(year, monthIndex, 1).getDay();
+  const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  const cells = [];
+
+  for (let i = 0; i < firstDayOfWeek; i++) {
+    cells.push(null);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ day: d, isToday: d === todayDate });
+  }
+  while (cells.length % 7 !== 0) {
+    cells.push(null);
+  }
+
+  return {
+    year: String(year),
+    monthName: monthNames[monthIndex],
+    weekdayHeaders,
+    cells,
+  };
+}
+
+// Deterministic 9x9 QR matrix for receipt_tracklist footer (shared by Preview, Editor & 300 DPI Export)
+export const RECEIPT_QR_MATRIX = [
+  [1, 1, 1, 0, 1, 0, 1, 1, 1],
+  [1, 0, 1, 0, 0, 1, 1, 0, 1],
+  [1, 1, 1, 0, 1, 0, 1, 1, 1],
+  [0, 0, 0, 1, 0, 1, 0, 0, 0],
+  [1, 0, 1, 1, 1, 0, 1, 0, 1],
+  [0, 1, 0, 0, 1, 1, 0, 1, 0],
+  [1, 1, 1, 0, 1, 0, 1, 0, 1],
+  [1, 0, 1, 0, 0, 1, 0, 1, 0],
+  [1, 1, 1, 0, 1, 1, 1, 0, 1],
+];
+
+// Deterministic 6x6 mini crossword layout for Celebration Gazette spread
+export const GAZETTE_CROSSWORD_CELLS = [
+  ['L', 'O', 'V', 'E', '#', '1'],
+  ['I', '#', 'O', '#', 'U', 'S'],
+  ['F', 'I', 'W', 'S', '#', 'A'],
+  ['E', '#', 'S', 'T', 'A', 'Y'],
+  ['#', 'P', 'O', 'S', 'E', '#'],
+  ['Y', 'O', 'U', '#', '2', '6'],
+];
+
+/**
+ * Computes outer Polaroid card bounds around a photo slot for polaroid_card and botanical frames.
+ */
+export function getPolaroidMatBox(slot, compact = false) {
+  const padX = compact ? 0.022 : 0.032;
+  const padTop = compact ? 0.024 : 0.034;
+  const padBottom = compact ? 0.085 : 0.135;
+  return {
+    x: slot.x - padX,
+    y: slot.y - padTop,
+    w: slot.w + padX * 2,
+    h: slot.h + padTop + padBottom,
+    rotate: slot.rotate || 0,
   };
 }

@@ -8,6 +8,8 @@ export default function StickerSelector({ onAddSticker, stickers = [], onClearSt
 
   const filteredStickers = selectedCat === 'all'
     ? ALL_STICKERS
+    : selectedCat === 'templates'
+    ? ALL_STICKERS.filter((s) => Boolean(s.fromTemplate))
     : ALL_STICKERS.filter((s) => s.category === selectedCat);
 
   const handleSelectSticker = (stk) => {

@@ -3,7 +3,7 @@ import {
   ZoomIn, ZoomOut, Maximize2, Move, RotateCw, RotateCcw, 
   Trash2, Plus, Crop, Copy, ClipboardPaste, ArrowUp, ArrowDown, RefreshCw
 } from 'lucide-react';
-import { LAYOUTS, THEMES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS, getEffectiveSheetRadius, getLocalDateParts } from '../utils/templatesData';
+import { LAYOUTS, THEMES, NEWSPAPER_COPY, WANTED_GRUNGE_SPECKS, getEffectiveSheetRadius, getLocalDateParts, getCalendarGridData, RECEIPT_QR_MATRIX, GAZETTE_CROSSWORD_CELLS, getPolaroidMatBox } from '../utils/templatesData';
 import { buildCssFilter, PRESETS } from '../utils/imageProcessing';
 import { createTrackedBlobUrl, isAllowedRasterImageFile } from '../utils/privacyUtils';
 import { NEWSPRINT_SPECKLES } from '../utils/newspaperArtwork';
@@ -857,66 +857,21 @@ export default function CanvasWorkspace({
   const userDate = dateText || (showDate ? getLocalDateParts().dotted : '');
 
   const getAspectRatioStyle = () => {
-    // Dynamic height scaled by zoomScale so zooming expands the actual scroll area (enabling smooth up/down/side pan)
+    // Bound canvas by BOTH height and available width (without breaking aspect-ratio on narrow mobile screens)
     const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
     const baseVh = isMobile ? (isMobileSheetOpen ? 46 : 66) : 78;
     const scaledH = `${+(baseVh * zoomScale).toFixed(1)}dvh`;
-    const maxW = zoomScale <= 1 ? '100%' : 'none';
+    const strRatio = (layout.id === 'polaroid' || layout.id === 'grid_9') ? '1 / 1.15' : (layout.aspectRatio || '2 / 3');
+    const parts = strRatio.split('/').map((s) => parseFloat(s.trim()));
+    const ratioNum = parts.length === 2 && parts[0] > 0 && parts[1] > 0 ? parts[0] / parts[1] : 2 / 3;
+    const widthExpr = `calc(${scaledH} * ${ratioNum.toFixed(4)})`;
 
-    switch (layout.id) {
-      case 'strip_4':
-      case 'strip_4_wide':
-      case 'strip_4_film':
-      case 'strip_3':
-      case 'strip_5':
-      case 'receipt_strip':
-      case 'bookmark_strip':
-        return { aspectRatio: layout.aspectRatio || '1 / 3', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
-      case 'ig_story_single':
-      case 'ig_story_3':
-      case 'ig_story_collage':
-        return { aspectRatio: '9 / 16', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
-      case 'double_strip_4':
-      case 'grid_4':
-      case 'duo_v':
-      case 'grid_6':
-      case 'grid_8':
-      case 'contact_sheet_6':
-      case 'contact_sheet_8':
-      case 'polaroid_duo':
-      case 'polaroid_trio':
-      case 'magazine_cover':
-      case 'photo_journal':
-      case 'scrapbook_4':
-      case 'single':
-      case 'collage_asymmetric':
-      case 'heart_collage':
-      case 'photocard_duo':
-      case 'newspaper_front':
-      case 'newspaper_classic':
-      case 'wanted_poster':
-      case 'magazine_spread':
-      case 'digicam_ui':
-      case 'scrapbook_trio':
-      case 'scrapbook_layered_5':
-      case 'polaroid_overlap_4':
-      case 'postcard_collage':
-      case 'ticket_cinema':
-        return { aspectRatio: '2 / 3', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
-      case 'polaroid':
-      case 'grid_9':
-        return { aspectRatio: '1 / 1.15', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
-      case 'duo_h':
-        return { aspectRatio: '4 / 3', width: `${Math.round(576 * zoomScale)}px`, maxWidth: maxW, maxHeight: scaledH, flexShrink: 0 };
-      case 'cinema_wide':
-      case 'postcard_multi':
-      case 'postcard_airmail':
-      case 'postcard_duo':
-      case 'boarding_pass':
-        return { aspectRatio: '3 / 2', width: `${Math.round(576 * zoomScale)}px`, maxWidth: maxW, maxHeight: scaledH, flexShrink: 0 };
-      default:
-        return { aspectRatio: layout.aspectRatio || '2 / 3', height: scaledH, width: 'auto', maxWidth: maxW, flexShrink: 0 };
-    }
+    return {
+      aspectRatio: strRatio,
+      width: zoomScale <= 1 ? `min(100%, ${widthExpr})` : widthExpr,
+      height: 'auto',
+      flexShrink: 0,
+    };
   };
 
   return (
@@ -1077,6 +1032,78 @@ export default function CanvasWorkspace({
           </div>
         )}
 
+        {/* Template Variant Underlays Behind Photo Slots (Taped strip mat, receipt sheen, botanical backdrop) */}
+        {(theme.templateVariant === 'scrapbook_botanical' || theme.templateVariant === 'taped_strip' || theme.templateVariant === 'receipt_tracklist') && (
+          <div className="absolute inset-0 z-[5] pointer-events-none overflow-hidden">
+
+            {theme.templateVariant === 'taped_strip' && (
+              <div
+                style={{ left: '24.5%', top: '4.5%', width: '51%', height: '88.5%' }}
+                className="absolute bg-white border border-black/10 shadow-[0_6px_18px_rgba(0,0,0,0.15)]"
+              />
+            )}
+
+            {theme.templateVariant === 'receipt_tracklist' && (
+              <div
+                style={{
+                  backgroundImage:
+                    'linear-gradient(15deg, transparent 22%, rgba(0,0,0,0.03) 34%, rgba(255,255,255,0.45) 45%, transparent 56%, rgba(0,0,0,0.025) 72%, transparent 86%)',
+                }}
+                className="absolute inset-0"
+              />
+            )}
+
+            {theme.templateVariant === 'scrapbook_botanical' && (
+              <>
+                {/* Organic dry-brush white gouache paint strokes on left + right */}
+                <svg viewBox="0 0 400 400" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
+                  <path
+                    d="M18 228 Q62 212 118 222 L152 216 L186 226 L176 238 L198 248 L184 260 L205 270 L182 288 L195 300 L158 314 L126 308 L92 318 L48 310 L26 318 L34 304 L12 294 L28 278 L16 264 L32 248 Z"
+                    fill="#FAF9F6"
+                    opacity="0.93"
+                  />
+                  <path
+                    d="M235 122 L268 112 L305 118 L348 110 L386 122 L374 134 L392 146 L378 158 L394 172 L376 186 L390 202 L372 222 L386 244 L368 264 L344 274 L298 266 L258 274 L228 258 L242 232 L222 198 L240 162 Z"
+                    fill="#FAF9F6"
+                    opacity="0.93"
+                  />
+                </svg>
+
+                {/* Dusty-rose jagged torn paper scrap right */}
+                <svg
+                  viewBox="0 0 100 110"
+                  preserveAspectRatio="none"
+                  style={{ left: '77%', top: '42%', width: '20%', height: '24%', transform: 'rotate(14deg)' }}
+                  className="absolute drop-shadow-xs"
+                >
+                  <polygon
+                    points="6,4 22,2 38,5 54,1 72,6 92,3 97,18 93,34 98,52 94,70 96,88 92,106 74,103 55,108 36,104 18,107 4,102 8,82 3,62 7,42 2,22"
+                    fill="#D79CA0"
+                  />
+                </svg>
+
+                {/* Upper-right pressed dried blue thistle sprig */}
+                <img
+                  src="/assets/scrapbook/blue-thistle.png"
+                  alt=""
+                  draggable={false}
+                  style={{ left: '74%', top: '29%', width: '17%', height: '21%', transform: 'rotate(-5deg)' }}
+                  className="absolute object-contain pointer-events-none select-none"
+                />
+
+                {/* Photorealistic Kraft Floral Envelope tucked behind upper Polaroid */}
+                <img
+                  src="/assets/scrapbook/kraft-envelope.png"
+                  alt=""
+                  draggable={false}
+                  style={{ left: '-2%', top: '27%', width: '35%', height: '43%', transform: 'rotate(-16deg)' }}
+                  className="absolute object-contain drop-shadow-md pointer-events-none select-none"
+                />
+              </>
+            )}
+          </div>
+        )}
+
         {/* Photo Slots Layer (Positioned directly over frame canvas) */}
         <div className="absolute inset-0 z-10 pointer-events-none">
           {effectiveSlots.map((slot, index) => {
@@ -1110,10 +1137,28 @@ export default function CanvasWorkspace({
 
             const baseR = theme.borderRadius !== undefined ? Number(theme.borderRadius) : 6;
             const scaledRadius = baseR === 0 ? 0 : (baseR / 360) * containerWidth;
+            const hasPolaroidMat = theme.templateVariant === 'polaroid_card' || theme.templateVariant === 'scrapbook_botanical';
+            const polaroidMat = hasPolaroidMat
+              ? getPolaroidMatBox(slot, theme.templateVariant === 'scrapbook_botanical')
+              : null;
 
             return (
+              <React.Fragment key={`slot-${index}`}>
+                {polaroidMat && (
+                  <div
+                    style={{
+                      left: `${polaroidMat.x * 100}%`,
+                      top: `${polaroidMat.y * 100}%`,
+                      width: `${polaroidMat.w * 100}%`,
+                      height: `${polaroidMat.h * 100}%`,
+                      transform: polaroidMat.rotate ? `rotate(${polaroidMat.rotate}deg)` : undefined,
+                      backgroundColor: theme.templateVariant === 'scrapbook_botanical' ? '#FFFFFF' : (theme.frameColor || '#F6F6F3'),
+                      zIndex: index * 2 + 1,
+                    }}
+                    className="absolute border border-black/10 shadow-[0_6px_18px_rgba(0,0,0,0.16)] pointer-events-none"
+                  />
+                )}
               <div
-                key={`slot-${index}`}
                 data-slot-index={index}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -1144,14 +1189,15 @@ export default function CanvasWorkspace({
                       : 'transparent',
                   borderWidth: isSelected || dragOverSlot === index ? '2px' : `${theme.borderWidth || 1}px`,
                   borderStyle: dragOverSlot === index || (isSelected && interactionMode === 'frame') ? 'dashed' : 'solid',
+                  ...(hasPolaroidMat ? { zIndex: dragOverSlot === index ? 30 : index * 2 + 2 } : {}),
                 }}
                 className={`absolute overflow-hidden cursor-move transition-shadow shadow-subtle group touch-none select-none pointer-events-auto ${
                   dragOverSlot === index
                     ? 'ring-2 ring-emerald-500/60 ring-offset-1 z-30'
                     : isSelected
                     ? (interactionMode === 'frame'
-                        ? 'ring-2 ring-blue-500/40 ring-offset-1 z-20'
-                        : 'ring-2 ring-studio-900/40 ring-offset-1 z-20')
+                        ? `ring-2 ring-blue-500/40 ring-offset-1 ${hasPolaroidMat ? '' : 'z-20'}`
+                        : `ring-2 ring-studio-900/40 ring-offset-1 ${hasPolaroidMat ? '' : 'z-20'}`)
                     : 'hover:opacity-95'
                 }`}
               >
@@ -1625,6 +1671,7 @@ export default function CanvasWorkspace({
                   </div>
                 )}
               </div>
+              </React.Fragment>
             );
           })}
 
@@ -2820,6 +2867,393 @@ export default function CanvasWorkspace({
                     </div>
                     <div style={{ fontSize: `${(refW * 0.017).toFixed(2)}px`, color: mutedColor }} className="font-mono uppercase tracking-wider mt-[1%] opacity-85 truncate max-w-full">
                       {userDate || 'NO. 00842 • POSE. CINEMA'}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'polaroid_card') {
+              const showBottomLabel = Boolean(caption || (showDate && userDate));
+              const chinSlot = (layout.id === 'polaroid_staggered' ? effectiveSlots[effectiveSlots.length - 1] : effectiveSlots[0]) || effectiveSlots[0];
+              if (!showBottomLabel || !chinSlot) return null;
+              const chinMat = getPolaroidMatBox(chinSlot, false);
+              const chinCenterY = ((chinSlot.y + chinSlot.h) + (chinMat.y + chinMat.h)) / 2;
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 overflow-hidden">
+                  <div
+                    style={{
+                      left: `${(chinMat.x * 100 + 2).toFixed(2)}%`,
+                      top: `${(chinCenterY * 100).toFixed(2)}%`,
+                      width: `${(chinMat.w * 100 - 4).toFixed(2)}%`,
+                      transform: 'translateY(-50%)',
+                      fontSize: `${(refW * (layout.id === 'polaroid_staggered' ? 0.036 : 0.044)).toFixed(2)}px`,
+                    }}
+                    className="absolute text-center font-handwriting leading-tight truncate opacity-85"
+                  >
+                    {caption || userDate}
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'taped_strip') {
+              return (
+                <div className="absolute inset-0 pointer-events-none z-25 overflow-hidden">
+                  {/* Semi-translucent off-white masking tape pinning the top of the strip */}
+                  <div
+                    style={{
+                      left: '50%',
+                      top: '4.8%',
+                      width: '30%',
+                      height: '4.6%',
+                      backgroundColor: 'rgba(247, 243, 232, 0.78)',
+                      transform: 'translate(-50%, -50%) rotate(-1.5deg)',
+                    }}
+                    className="absolute border-x border-black/10 shadow-2xs"
+                  />
+                </div>
+              );
+            }
+
+            if (variant === 'scrapbook_botanical') {
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-25 overflow-hidden">
+                  {/* Draped folded pale sage-blue chiffon ribbon across top */}
+                  <img
+                    src="/assets/scrapbook/ribbon-banner.png"
+                    alt=""
+                    draggable={false}
+                    style={{ left: '6%', top: '-2%', width: '96%', height: '32%', transform: 'rotate(5deg)' }}
+                    className="absolute object-contain drop-shadow-md pointer-events-none select-none"
+                  />
+
+                  {/* Bottom-center pressed blue thistle sprig overlapping lower Polaroid */}
+                  <img
+                    src="/assets/scrapbook/blue-thistle.png"
+                    alt=""
+                    draggable={false}
+                    style={{ left: '38%', top: '53%', width: '19%', height: '31%', transform: 'rotate(8deg)' }}
+                    className="absolute object-contain drop-shadow-sm pointer-events-none select-none"
+                  />
+
+                  {/* Translucent sage masking tape pinning bottom stem */}
+                  <div
+                    style={{
+                      left: '43.5%',
+                      top: '77%',
+                      width: '11%',
+                      height: '3.4%',
+                      backgroundColor: 'rgba(173, 198, 173, 0.85)',
+                    }}
+                    className="absolute shadow-2xs"
+                  />
+
+                  {/* Cursive memory quote pinned bottom-left over white gouache stroke */}
+                  <div
+                    style={{
+                      left: '9%',
+                      top: '67.5%',
+                      width: '40%',
+                      fontSize: `${(refW * 0.05).toFixed(2)}px`,
+                      transform: 'rotate(-4deg)',
+                    }}
+                    className="absolute font-script leading-[1.12] text-left break-words drop-shadow-[0_1px_0_rgba(255,255,255,0.7)]"
+                  >
+                    {caption || tplMeta.headline || 'Remember the memories you love most.'}
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'receipt_tracklist') {
+              const rows = (tplMeta.locationText || '01 GOLDEN HOUR   03:31 | 02 MEMORIES   04:00 | TOTAL   04:23')
+                .split('|')
+                .map((r) => r.trim())
+                .filter(Boolean)
+                .slice(0, 4);
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 overflow-hidden px-[9%]">
+                  {/* Top Receipt Track Order Block */}
+                  <div style={{ top: '2%', height: '24.5%' }} className="relative flex flex-col justify-between py-[2%]">
+                    <div className="text-center leading-[0.98]">
+                      <div style={{ fontSize: `${(refW * 0.088).toFixed(2)}px` }} className="font-sans font-black tracking-tight uppercase truncate">
+                        {tplMeta.masthead || 'SUMMER GO CRAZY'}
+                      </div>
+                      <div style={{ fontSize: `${(refW * 0.032).toFixed(2)}px` }} className="font-mono font-bold uppercase tracking-wider mt-[2%]">
+                        {tplMeta.subheadline || 'TRACK ORDER'}
+                      </div>
+                      <div style={{ fontSize: `${(refW * 0.025).toFixed(2)}px` }} className="font-mono opacity-65">
+                        {userDate}
+                      </div>
+                    </div>
+                    <div style={{ borderColor: inkColor }} className="border-t border-b border-dashed py-[2.5%] space-y-[1.5%]">
+                      {rows.map((row, rIdx) => {
+                        const isLast = rIdx === rows.length - 1;
+                        return (
+                          <div
+                            key={rIdx}
+                            style={{ fontSize: `${(refW * 0.026).toFixed(2)}px` }}
+                            className={`font-mono flex justify-between uppercase leading-tight ${isLast ? 'font-bold pt-[1%] border-t border-dotted border-black/30' : 'opacity-85'}`}
+                          >
+                            <span className="truncate w-full text-left">{row}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Bottom Studio Colophon & QR Matrix */}
+                  <div style={{ top: '78.2%', height: '20.5%' }} className="relative flex flex-col items-center justify-between py-[1.5%] text-center">
+                    <div style={{ fontSize: `${(refW * 0.021).toFixed(2)}px` }} className="font-serif leading-tight opacity-75">
+                      Crafted for the moment. Simple, effortless, timeless.
+                    </div>
+                    <div style={{ fontSize: `${(refW * 0.021).toFixed(2)}px` }} className="font-mono font-bold tracking-widest uppercase">
+                      ALL RIGHTS RESERVED
+                    </div>
+                    <div
+                      style={{ width: `${(refW * 0.145).toFixed(2)}px`, height: `${(refW * 0.145).toFixed(2)}px` }}
+                      className="grid grid-cols-9 grid-rows-9 gap-[0.5px] p-[2px] bg-white border border-black/15"
+                    >
+                      {RECEIPT_QR_MATRIX.flatMap((row, ry) =>
+                        row.map((bit, rx) => (
+                          <div key={`${ry}-${rx}`} style={{ backgroundColor: bit ? inkColor : 'transparent' }} />
+                        ))
+                      )}
+                    </div>
+                    <div style={{ fontSize: `${(refW * 0.028).toFixed(2)}px` }} className="font-mono font-bold tracking-wider uppercase truncate max-w-full">
+                      {tplMeta.headline || 'THE ART OF THE MOMENT'}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'gazette') {
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 px-[7%] overflow-hidden">
+                  {/* Top Editorial Broadsheet Header */}
+                  <div style={{ top: '2.5%', height: '16%' }} className="relative flex flex-col justify-between text-center">
+                    <div style={{ borderColor: inkColor }} className="border-t pt-[1.5%]">
+                      <div style={{ fontSize: `${(refW * 0.088).toFixed(2)}px` }} className="font-blackletter leading-none truncate">
+                        {tplMeta.masthead || 'The Celebration News'}
+                      </div>
+                    </div>
+                    <div style={{ fontSize: `${(refW * 0.024).toFixed(2)}px` }} className="font-serif font-semibold tracking-[0.14em] uppercase truncate">
+                      {tplMeta.headline || 'CELEBRATING THE STORY OF US'}
+                    </div>
+                    <div style={{ borderColor: inkColor, fontSize: `${(refW * 0.019).toFixed(2)}px` }} className="border-y py-[0.8%] flex justify-between font-mono uppercase opacity-80">
+                      <span className="truncate">{tplMeta.subheadline || 'SPECIAL EDITION'}</span>
+                      <span className="flex-shrink-0 pl-2">{userDate}</span>
+                    </div>
+                  </div>
+
+                  {/* Lower Right Crossword + Milestones matching broadsheet spread */}
+                  <div
+                    style={{ left: '47.5%', top: '62.5%', width: '45.5%', height: '30.5%' }}
+                    className="absolute flex flex-col justify-between text-left"
+                  >
+                    <div>
+                      <div style={{ fontSize: `${(refW * 0.024).toFixed(2)}px`, borderColor: inkColor }} className="font-serif font-bold uppercase tracking-wider border-b pb-[1.5%] truncate">
+                        {tplMeta.locationText || 'THE JOURNEY OF US'}
+                      </div>
+                      <div className="grid grid-cols-6 gap-[1px] mt-[4%] w-[78%] aspect-square border border-black/75 p-[1px] bg-white">
+                        {GAZETTE_CROSSWORD_CELLS.flatMap((row, ry) =>
+                          row.map((ch, rx) => (
+                            <div
+                              key={`${ry}-${rx}`}
+                              style={{
+                                fontSize: `${(refW * 0.018).toFixed(2)}px`,
+                                backgroundColor: ch === '#' ? inkColor : '#FAF8F4',
+                                color: ch === '#' ? 'transparent' : inkColor,
+                              }}
+                              className="border border-black/25 flex items-center justify-center font-mono font-bold leading-none"
+                            >
+                              {ch}
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                    <div style={{ borderColor: inkColor }} className="border-t pt-[2.5%] grid grid-cols-4 gap-1 text-center">
+                      {[
+                        { v: getLocalDateParts().day, l: 'DAY' },
+                        { v: '300', l: 'DPI' },
+                        { v: getLocalDateParts().month, l: 'MO' },
+                        { v: getLocalDateParts().yy, l: 'YR' },
+                      ].map((st) => (
+                        <div key={st.l}>
+                          <div style={{ fontSize: `${(refW * 0.032).toFixed(2)}px` }} className="font-serif font-bold leading-none">{st.v}</div>
+                          <div style={{ fontSize: `${(refW * 0.013).toFixed(2)}px` }} className="font-mono uppercase opacity-65 mt-0.5">{st.l}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'calendar') {
+              const cal = getCalendarGridData();
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 px-[7%] overflow-hidden">
+                  {/* Top Month & Local Year Editorial Header */}
+                  <div style={{ top: '2.5%', height: '10%', borderColor: inkColor }} className="relative border-b flex items-end justify-between pb-[1.5%]">
+                    <div style={{ fontSize: `${(refW * 0.078).toFixed(2)}px` }} className="font-serif font-black tracking-tight leading-none truncate">
+                      {cal.monthName}
+                    </div>
+                    <div className="text-right leading-tight flex-shrink-0 pl-2">
+                      <div style={{ fontSize: `${(refW * 0.044).toFixed(2)}px` }} className="font-serif font-bold leading-none">
+                        {cal.year}
+                      </div>
+                      <div style={{ fontSize: `${(refW * 0.017).toFixed(2)}px`, color: mutedColor }} className="font-mono uppercase tracking-wider">
+                        {tplMeta.masthead || 'MONTHLY EDITION'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Live Local-Time Monthly Calendar Grid */}
+                  <div
+                    style={{ left: '7%', top: '59.5%', width: '86%', height: '35%' }}
+                    className="absolute flex flex-col justify-between"
+                  >
+                    <div className="grid grid-cols-7 gap-y-[2%] text-center">
+                      {cal.weekdayHeaders.map((wd) => (
+                        <div key={wd} style={{ fontSize: `${(refW * 0.02).toFixed(2)}px`, color: mutedColor }} className="font-mono font-bold pb-[4%]">
+                          {wd}
+                        </div>
+                      ))}
+                      {cal.cells.map((cell, cIdx) => (
+                        <div key={cIdx} className="flex items-center justify-center py-[2%]">
+                          {cell && (
+                            <span
+                              style={{
+                                fontSize: `${(refW * 0.025).toFixed(2)}px`,
+                                backgroundColor: cell.isToday ? inkColor : 'transparent',
+                                color: cell.isToday ? (theme.bgColor || '#FAF9F5') : inkColor,
+                                width: `${(refW * 0.052).toFixed(2)}px`,
+                                height: `${(refW * 0.052).toFixed(2)}px`,
+                              }}
+                              className={`inline-flex items-center justify-center rounded-full font-serif ${cell.isToday ? 'font-bold shadow-2xs' : 'font-medium'}`}
+                            >
+                              {cell.day}
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ borderColor: inkColor, fontSize: `${(refW * 0.02).toFixed(2)}px` }} className="border-t pt-[1.5%] flex justify-between font-mono uppercase opacity-75">
+                      <span className="truncate">{tplMeta.headline || 'SCHEDULE & HIGHLIGHTS'}</span>
+                      <span className="flex-shrink-0 pl-2">{userDate}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
+            if (variant === 'ig_feed') {
+              return (
+                <div style={{ color: inkColor }} className="absolute inset-0 pointer-events-none z-15 flex flex-col justify-between overflow-hidden">
+                  {/* Top IG App Header + Profile Row */}
+                  <div className="px-[5.5%] pt-[2.5%] space-y-[2.2%]">
+                    <div className="flex items-center justify-between">
+                      <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.052).toFixed(2)}px`, height: `${(refW * 0.052).toFixed(2)}px` }} fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <rect x="3" y="6" width="18" height="14" rx="3" />
+                        <circle cx="12" cy="13" r="3.5" />
+                        <path d="M8 6l1.5-2h5L16 6" />
+                      </svg>
+                      <span style={{ fontSize: `${(refW * 0.058).toFixed(2)}px` }} className="font-script font-bold leading-none">
+                        Instagram
+                      </span>
+                      <div className="flex items-center gap-[1.8cqw] relative">
+                        <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.048).toFixed(2)}px`, height: `${(refW * 0.048).toFixed(2)}px` }} fill="none" stroke="currentColor" strokeWidth="1.9">
+                          <path d="M12 20.5s-7.5-4.8-9.2-9.2C1.6 8 4 4.5 7.4 4.5c2 0 3.6 1 4.6 2.5 1-1.5 2.6-2.5 4.6-2.5C20 4.5 22.4 8 21.2 11.3c-1.7 4.4-9.2 9.2-9.2 9.2z" />
+                        </svg>
+                        <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.048).toFixed(2)}px`, height: `${(refW * 0.048).toFixed(2)}px` }} fill="none" stroke="currentColor" strokeWidth="1.9">
+                          <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.5L3 20.5l1.5-4.7A8.5 8.5 0 1 1 21 11.5z" />
+                        </svg>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-[0.5%]">
+                      <div className="flex items-center gap-[2%] min-w-0">
+                        <div
+                          style={{
+                            width: `${(refW * 0.082).toFixed(2)}px`,
+                            height: `${(refW * 0.082).toFixed(2)}px`,
+                            background: 'linear-gradient(45deg, #F59E0B, #EC4899, #8B5CF6)',
+                          }}
+                          className="rounded-full p-[2px] flex-shrink-0"
+                        >
+                          <div className="w-full h-full rounded-full bg-white flex items-center justify-center font-serif font-bold text-[8px]">
+                            P.
+                          </div>
+                        </div>
+                        <div className="min-w-0 text-left leading-tight">
+                          <div style={{ fontSize: `${(refW * 0.031).toFixed(2)}px` }} className="font-sans font-bold truncate">
+                            {tplMeta.masthead || 'pose.studio'}
+                          </div>
+                          <div style={{ fontSize: `${(refW * 0.024).toFixed(2)}px` }} className="font-sans opacity-65 truncate">
+                            {tplMeta.subheadline || 'The Best Day Ever'}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ fontSize: `${(refW * 0.04).toFixed(2)}px` }} className="font-bold opacity-75">⋮</div>
+                    </div>
+                  </div>
+
+                  {/* Bottom Engagement Row + Likes + Caption + App Nav */}
+                  <div className="px-[5.5%] pb-[2%] space-y-[1.8%] text-left">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-[2.8%]">
+                        <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.055).toFixed(2)}px`, height: `${(refW * 0.055).toFixed(2)}px` }} fill="#EF4444">
+                          <path d="M12 20.5s-7.5-4.8-9.2-9.2C1.6 8 4 4.5 7.4 4.5c2 0 3.6 1 4.6 2.5 1-1.5 2.6-2.5 4.6-2.5C20 4.5 22.4 8 21.2 11.3c-1.7 4.4-9.2 9.2-9.2 9.2z" />
+                        </svg>
+                        <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.052).toFixed(2)}px`, height: `${(refW * 0.052).toFixed(2)}px` }} fill="none" stroke="currentColor" strokeWidth="1.9">
+                          <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.5L3 20.5l1.5-4.7A8.5 8.5 0 1 1 21 11.5z" />
+                        </svg>
+                        <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.052).toFixed(2)}px`, height: `${(refW * 0.052).toFixed(2)}px` }} fill="none" stroke="currentColor" strokeWidth="1.9">
+                          <path d="M22 3L9.2 14M22 3l-6.5 18-3.8-7.6L3 9.8 22 3z" />
+                        </svg>
+                      </div>
+                      <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.05).toFixed(2)}px`, height: `${(refW * 0.05).toFixed(2)}px` }} fill="none" stroke="currentColor" strokeWidth="1.9">
+                        <path d="M6 3h12v18l-6-4.5L6 21V3z" />
+                      </svg>
+                    </div>
+
+                    <div style={{ fontSize: `${(refW * 0.026).toFixed(2)}px` }} className="font-sans flex items-center gap-[1.5%]">
+                      <div className="flex -space-x-1">
+                        <span className="inline-block w-2.5 h-2.5 rounded-full bg-rose-400 border border-white" />
+                        <span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 border border-white" />
+                      </div>
+                      <span>Liked by <strong>friends</strong> and <strong>others</strong></span>
+                    </div>
+
+                    <div style={{ fontSize: `${(refW * 0.025).toFixed(2)}px` }} className="font-sans leading-snug truncate">
+                      <strong>{tplMeta.masthead || 'pose.studio'}</strong> {caption || tplMeta.headline || 'Together is our favorite place to be.'}
+                    </div>
+                    <div style={{ fontSize: `${(refW * 0.023).toFixed(2)}px`, color: mutedColor }} className="font-sans truncate">
+                      {tplMeta.locationText || '#bestdayever #photobooth #pose'}
+                    </div>
+
+                    {/* Bottom App Icon Bar */}
+                    <div className="border-t border-black/10 pt-[2%] flex items-center justify-around opacity-85">
+                      <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.05).toFixed(2)}px`, height: `${(refW * 0.05).toFixed(2)}px` }} fill="currentColor">
+                        <path d="M12 3l9 7.5V21h-6v-6H9v6H3V10.5L12 3z" />
+                      </svg>
+                      <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.048).toFixed(2)}px`, height: `${(refW * 0.048).toFixed(2)}px` }} fill="none" stroke="currentColor" strokeWidth="2">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="M20 20l-3.5-3.5" />
+                      </svg>
+                      <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.048).toFixed(2)}px`, height: `${(refW * 0.048).toFixed(2)}px` }} fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="4" y="4" width="16" height="16" rx="4" />
+                        <path d="M12 8v8M8 12h8" />
+                      </svg>
+                      <svg viewBox="0 0 24 24" style={{ width: `${(refW * 0.048).toFixed(2)}px`, height: `${(refW * 0.048).toFixed(2)}px` }} fill="none" stroke="currentColor" strokeWidth="2">
+                        <rect x="3" y="5" width="18" height="14" rx="3" />
+                        <polygon points="10,9 16,12 10,15" fill="currentColor" />
+                      </svg>
+                      <div style={{ width: `${(refW * 0.048).toFixed(2)}px`, height: `${(refW * 0.048).toFixed(2)}px` }} className="rounded-full bg-slate-300 border border-black/25" />
                     </div>
                   </div>
                 </div>
